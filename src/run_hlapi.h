@@ -1,1 +1,0 @@
-void run_hlapi(dma_rt* rt, void* mmio_base);

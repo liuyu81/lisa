@@ -1,0 +1,10 @@
+inputs:
+  - at: xm
+    addr_offset: 0x0
+    size: 0x80
+    file: xmImg.mhex
+outputs:
+  - at: vm
+    addr_offset: 0x0
+    size: 0x80
+    file: output_vmImg.mhex
