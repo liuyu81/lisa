@@ -1,0 +1,68 @@
+#include <iostream>
+#include <string.h>
+#include <cstdio>
+#include "tensor_utils.hpp"
+#include "plic_utils.hpp"
+#include "utils/cln_map.hpp"
+#include "utils/npu_mem_utils.hpp"
+#include "utils/npu_mem_map_define.hpp"
+#include "utils.hpp"
+
+using namespace npu;
+using namespace tensor::v200;
+using namespace npu_dma;
+
+class IDMA {
+public:
+    shape<4> src_shape;
+    shape<4> src_sub_shape;
+    shape<4> src_pos;
+    uint64_t src_addr;
+
+    shape<4> dst_shape;
+    shape<4> dst_sub_shape;
+    shape<4> dst_pos;
+    uint64_t dst_addr;
+
+    buffer_t<pix_t> src_buf_host;
+    buffer_t<pix_t> dst_buf_host;
+
+    // Persistent tensor pointers to ensure lifetime covers HLAPI usage
+    tensor_t<pix_t,4,buffer_t>* p_xmftns = nullptr;
+    tensor_t<pix_t,4,buffer_t>* p_xmtns = nullptr;
+    tensor_t<pix_t,4> p_vmftns;
+    tensor_t<pix_t,4>* p_vmtns = nullptr;
+    tensor_t<pix_t,4>* p_vmftns_ptr = nullptr;
+
+    IDMA(shape<4> s_shp, shape<4> s_sub, shape<4> s_pos, uint64_t s_addr,
+         shape<4> d_shp, shape<4> d_sub, shape<4> d_pos, uint64_t d_addr)
+        : src_shape(s_shp), src_sub_shape(s_sub), src_pos(s_pos), src_addr(s_addr),
+          dst_shape(d_shp), dst_sub_shape(d_sub), dst_pos(d_pos), dst_addr(d_addr) {
+
+            src_buf_host.set_base((pix_t*)s_addr);
+            src_buf_host.set_size(get_shape_size(s_shp));
+            dst_buf_host.set_base(reinterpret_cast<pix_t*>(d_addr));
+            dst_buf_host.set_size(get_shape_size(d_shp));
+        }
+
+    dma_params_impl_main gen_hlapi() {
+        dma_params_impl_main pr;
+
+        // Create persistent tensors on heap
+        p_xmftns = new tensor_t<pix_t,4,buffer_t>(src_buf_host, src_shape);
+        p_xmtns = new tensor_t<pix_t,4,buffer_t>(p_xmftns->slice(src_pos, src_sub_shape));
+
+        p_vmftns_ptr = new tensor_t<pix_t,4>(dst_buf_host, dst_shape);
+        p_vmtns = new tensor_t<pix_t,4>(p_vmftns_ptr->slice(dst_pos, dst_sub_shape));
+
+        dma_params<buffer_t> pars;
+        dma_params_impl_spec ipars = dma_impl_idma;
+        pars.set_impl_params(ipars);
+
+        pars.set_src(*p_xmtns);
+        pars.set_dst(*p_vmtns);
+
+        pars.get_rt_params(pr);
+        return pr;
+    }
+};
