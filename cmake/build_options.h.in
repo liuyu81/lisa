@@ -1,0 +1,17 @@
+/**
+ * Copyright 2026 WuXi Esiontech Co., LTD. All Rights Reserved.
+ *
+ * Files may be governed under different licenses. Please review
+ * individual file for details.
+ */
+
+#ifndef LISA__BUILD_OPTION__H
+#define LISA__BUILD_OPTION__H
+
+// @AUTO_GENERATION_NOTICE@
+
+#cmakedefine CONFIG_PLATFORM "@CONFIG_PLATFORM_UPPER@"
+
+#define CONFIG_PLATFORM_@CONFIG_PLATFORM_UPPER@ 1
+
+#endif
