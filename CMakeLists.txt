@@ -68,7 +68,6 @@ add_link_options(${common_flags})
 
 set(CONFIG_LDSCRIPT ${LISA_ROOT_DIR}/src/arch/riscv/lds/lisa_kernel.ld)
 
-add_library(lisa STATIC)
-
-add_subdirectory(src)
+add_subdirectory(runtime)
+add_subdirectory(lisa)
 add_subdirectory(test)

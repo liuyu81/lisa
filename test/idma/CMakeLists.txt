@@ -1,3 +1,3 @@
-lisa_test_executable(
+lisa_executable(
   idma test.cpp
 )

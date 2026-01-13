@@ -1,5 +1,5 @@
 target_sources(
-  lisa PRIVATE
+  lisa_runtime PRIVATE
 
   write.cc
   fstat.cc
