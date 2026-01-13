@@ -45,7 +45,7 @@
 #include <iomanip>
 #include <ostream>
 
-#include "riscv_program.hpp"
+#include "npx_apis/shared/common/riscv_program.hpp"
 
 namespace npu {
 //

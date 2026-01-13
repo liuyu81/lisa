@@ -23,9 +23,9 @@
 #define TENSOR_INCLUDED
 
 #include "tensor_basic_types.hpp"
-#include "tensor_mem.hpp"
+#include "npx_apis/shared/common/tensor_api_impl/tensor_mem.hpp"
 #include "tensor_buffer.hpp"
-#include "tensor_mem_alloc.hpp"
+#include "npx_apis/shared/common/tensor_api_impl/tensor_mem_alloc.hpp"
 #include <cassert>
 
 namespace tensor::v200 {
@@ -601,7 +601,7 @@ namespace tensor::v200 {
 //
 // Include implementation specific datatypes
 //
-#include "tensor_inline.hpp"
+#include "npx_apis/shared/common/tensor_api_impl/tensor_inline.hpp"
 
 //
 // Some convernience functions

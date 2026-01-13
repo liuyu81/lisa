@@ -19,7 +19,7 @@
 #include "npu_mem_map_define.hpp"
 
 #ifdef RTL_ARC
-static _Uncached volatile unsigned int *target_ptr;
+static volatile unsigned int *target_ptr;
 #else
 unsigned int *target_ptr;
 using namespace tensor::v200;

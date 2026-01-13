@@ -49,7 +49,7 @@ namespace tensor::v200 {
     // split a buffer
     template<typename TD=T> buffer_t<TD> split(size_t l);
   private:
-#include "tensor_buffer_private.hpp"
+#include "npx_apis/shared/common/tensor_api_impl/tensor_buffer_private.hpp"
   };
 
   template<typename T> class xbuffer_t{
@@ -76,7 +76,7 @@ namespace tensor::v200 {
     // split a buffer
     template<typename TD=T> xbuffer_t<TD> split(size_t l);
   private:
-#include "tensor_buffer_private.hpp"
+#include "npx_apis/shared/common/tensor_api_impl/tensor_buffer_private.hpp"
   };
 
 }
@@ -84,5 +84,5 @@ namespace tensor::v200 {
 //
 // Include implementation specific datatypes
 //
-#include "tensor_buffer_inline.hpp"
+#include "npx_apis/shared/common/tensor_api_impl/tensor_buffer_inline.hpp"
 #endif

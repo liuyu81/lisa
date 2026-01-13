@@ -28,7 +28,7 @@ template<typename T> inline T mmio_read(T* p) {
 
 void core_dm_ldst(int cluster_id, int core_id) {
   long long* baddr;
-  long long npx_dmi_base = NPX_DMI_ADDR;
+  long long npx_dmi_base = NPX_DMI_BASE;
   long long data;
   int slc = core_id-1;
   long long fix_value = 112;
@@ -55,7 +55,7 @@ void core_dm_ldst(int cluster_id, int core_id) {
 
 void core_vm_ldst(int cluster_id, int core_id) {
   long long* baddr;
-  long long npx_dmi_base = NPX_DMI_ADDR;
+  long long npx_dmi_base = NPX_DMI_BASE;
   int data;
   long long slc = core_id-1;
   long long fix_value = 116;
@@ -122,7 +122,7 @@ void cfg_aperture_read(long long int base_addr, int array[], int numap_size) {
 int core_status_read(int cluster_id, int core_id) {
   int data;
   int* ptr;
-  ptr =  (int*)(ARCSYNC_ADDR + CORE_CTRL_STATUS + 20 *NUM_CLUSTER * NUM_CORE_PER_CLUSTER + cluster_id * NUM_CORE_PER_CLUSTER + core_id * 4);
+  ptr =  (int*)(ARCSYNC_BASE + CORE_CTRL_STATUS + 20 *NUM_CLUSTER * NUM_CORE_PER_CLUSTER + cluster_id * NUM_CORE_PER_CLUSTER + core_id * 4);
   data = cfg_arcsync_read(ptr);
   return data; 
 }
@@ -130,7 +130,7 @@ int core_status_read(int cluster_id, int core_id) {
 int core_pmode_read(int cluster_id, int core_id) {
   int data;
   int* ptr;
-  ptr =  (int*)(ARCSYNC_ADDR + CORE_CTRL_STATUS + cluster_id * NUM_CORE_PER_CLUSTER + core_id * 4);
+  ptr =  (int*)(ARCSYNC_BASE + CORE_CTRL_STATUS + cluster_id * NUM_CORE_PER_CLUSTER + core_id * 4);
   data = cfg_arcsync_read(ptr);
   return data; 
 }
@@ -152,7 +152,7 @@ void power_down_core(int cluster_id, int core_id) {
   int data;
   int* ptr;
 
-  ptr = (int*)(ARCSYNC_ADDR + CORE_CTRL_STATUS + NUM_CORE_PER_CLUSTER * cluster_id + core_id * 4);
+  ptr = (int*)(ARCSYNC_BASE + CORE_CTRL_STATUS + NUM_CORE_PER_CLUSTER * cluster_id + core_id * 4);
   data = 1;
   cfg_arcsync_write(ptr, data);
 }
@@ -161,7 +161,7 @@ void disable_core_clk(int cluster_id, int core_id) {
   int data;
   int* ptr;
 
-  ptr = (int*)(ARCSYNC_ADDR + CORE_CTRL_STATUS +  28 *NUM_CLUSTER * NUM_CORE_PER_CLUSTER + NUM_CORE_PER_CLUSTER * cluster_id + core_id * 4);
+  ptr = (int*)(ARCSYNC_BASE + CORE_CTRL_STATUS +  28 *NUM_CLUSTER * NUM_CORE_PER_CLUSTER + NUM_CORE_PER_CLUSTER * cluster_id + core_id * 4);
   data = 0;
   cfg_arcsync_write(ptr, data);
 }
@@ -172,18 +172,18 @@ void disable_core_clk_all(int cluster_id) {
 
   if (NPU_HAS_L2ARC) {
     int i = 0;
-    ptr = (int*)(ARCSYNC_ADDR + CORE_CTRL_STATUS +  28 *NUM_CLUSTER * NUM_CORE_PER_CLUSTER + NUM_CORE_PER_CLUSTER * cluster_id + i * 4);
+    ptr = (int*)(ARCSYNC_BASE + CORE_CTRL_STATUS +  28 *NUM_CLUSTER * NUM_CORE_PER_CLUSTER + NUM_CORE_PER_CLUSTER * cluster_id + i * 4);
     data = 0;
     cfg_arcsync_write(ptr, data);
   }
   for (int i=1; i<NPU_SLICE_NUM+1; i++) {
-	  ptr = (int*)(ARCSYNC_ADDR + CORE_CTRL_STATUS +  28 *NUM_CLUSTER * NUM_CORE_PER_CLUSTER + NUM_CORE_PER_CLUSTER * cluster_id + i * 4);
+	  ptr = (int*)(ARCSYNC_BASE + CORE_CTRL_STATUS +  28 *NUM_CLUSTER * NUM_CORE_PER_CLUSTER + NUM_CORE_PER_CLUSTER * cluster_id + i * 4);
       data = 0;
       cfg_arcsync_write(ptr, data);
   }
   if (DUO_L2ARC) {
     int i = NPU_SLICE_NUM+1;
-	ptr = (int*)(ARCSYNC_ADDR + CORE_CTRL_STATUS +  28 *NUM_CLUSTER * NUM_CORE_PER_CLUSTER + NUM_CORE_PER_CLUSTER * cluster_id + i * 4);
+	ptr = (int*)(ARCSYNC_BASE + CORE_CTRL_STATUS +  28 *NUM_CLUSTER * NUM_CORE_PER_CLUSTER + NUM_CORE_PER_CLUSTER * cluster_id + i * 4);
     data = 0;
     cfg_arcsync_write(ptr, data);
   }
@@ -194,7 +194,7 @@ void enable_core_clk(int cluster_id, int core_id) {
   int data;
   int* ptr;
 
-  ptr = (int*)(ARCSYNC_ADDR + CORE_CTRL_STATUS +  28 *NUM_CLUSTER * NUM_CORE_PER_CLUSTER + NUM_CORE_PER_CLUSTER * cluster_id + core_id * 4);
+  ptr = (int*)(ARCSYNC_BASE + CORE_CTRL_STATUS +  28 *NUM_CLUSTER * NUM_CORE_PER_CLUSTER + NUM_CORE_PER_CLUSTER * cluster_id + core_id * 4);
   data = 1;
   cfg_arcsync_write(ptr, data);
 }
@@ -205,18 +205,18 @@ void enable_core_clk_all(int cluster_id) {
 
   if (NPU_HAS_L2ARC) {
     int i = 0;
-    ptr = (int*)(ARCSYNC_ADDR + CORE_CTRL_STATUS +  28 *NUM_CLUSTER * NUM_CORE_PER_CLUSTER + NUM_CORE_PER_CLUSTER * cluster_id + i * 4);
+    ptr = (int*)(ARCSYNC_BASE + CORE_CTRL_STATUS +  28 *NUM_CLUSTER * NUM_CORE_PER_CLUSTER + NUM_CORE_PER_CLUSTER * cluster_id + i * 4);
     data = 1;
     cfg_arcsync_write(ptr, data);
   }
   for (int i=1; i<NPU_SLICE_NUM+1; i++) {
-	  ptr = (int*)(ARCSYNC_ADDR + CORE_CTRL_STATUS +  28 *NUM_CLUSTER * NUM_CORE_PER_CLUSTER + NUM_CORE_PER_CLUSTER * cluster_id + i * 4);
+	  ptr = (int*)(ARCSYNC_BASE + CORE_CTRL_STATUS +  28 *NUM_CLUSTER * NUM_CORE_PER_CLUSTER + NUM_CORE_PER_CLUSTER * cluster_id + i * 4);
       data = 1;
       cfg_arcsync_write(ptr, data);
   }
   if (DUO_L2ARC) {
     int i = NPU_SLICE_NUM+1;
-	ptr = (int*)(ARCSYNC_ADDR + CORE_CTRL_STATUS +  28 *NUM_CLUSTER * NUM_CORE_PER_CLUSTER + NUM_CORE_PER_CLUSTER * cluster_id + i * 4);
+	ptr = (int*)(ARCSYNC_BASE + CORE_CTRL_STATUS +  28 *NUM_CLUSTER * NUM_CORE_PER_CLUSTER + NUM_CORE_PER_CLUSTER * cluster_id + i * 4);
     data = 1;
     cfg_arcsync_write(ptr, data);
   }
@@ -234,7 +234,7 @@ void disable_group_clk(int cluster_id, int group_id) {
     case 3 : offset = 0x4000; break;
   }
 
-  ptr = (int*)(ARCSYNC_ADDR + CLUSTER_CTRL_STATUS +  4 *NUM_CLUSTER + cluster_id * 4);
+  ptr = (int*)(ARCSYNC_BASE + CLUSTER_CTRL_STATUS +  4 *NUM_CLUSTER + cluster_id * 4);
   data =(0x5A5A<<16) |  offset;;
   cfg_arcsync_write(ptr, data);
 }
@@ -253,7 +253,7 @@ void disable_group_clk_all(int cluster_id) {
       case 3 : offset = 0x4000; break;
     }
 
-    ptr = (int*)(ARCSYNC_ADDR + CLUSTER_CTRL_STATUS +  4 *NUM_CLUSTER + cluster_id * 4);
+    ptr = (int*)(ARCSYNC_BASE + CLUSTER_CTRL_STATUS +  4 *NUM_CLUSTER + cluster_id * 4);
     data =(0x5A5A<<16) |  offset;;
     cfg_arcsync_write(ptr, data);
   }
@@ -271,7 +271,7 @@ void enable_group_clk(int cluster_id, int group_id) {
     case 3 : offset = 0x4000; break;
   }
 
-  ptr = (int*)(ARCSYNC_ADDR + CLUSTER_CTRL_STATUS +  4 *NUM_CLUSTER + cluster_id * 4);
+  ptr = (int*)(ARCSYNC_BASE + CLUSTER_CTRL_STATUS +  4 *NUM_CLUSTER + cluster_id * 4);
   data =(0xA5A5<<16) |  offset;;
   cfg_arcsync_write(ptr, data);
 }
@@ -289,7 +289,7 @@ void enable_group_clk_all(int cluster_id) {
       case 3 : offset = 0x4000; break;
     }
 
-    ptr = (int*)(ARCSYNC_ADDR + CLUSTER_CTRL_STATUS +  4 *NUM_CLUSTER + cluster_id * 4);
+    ptr = (int*)(ARCSYNC_BASE + CLUSTER_CTRL_STATUS +  4 *NUM_CLUSTER + cluster_id * 4);
     data =(0xA5A5<<16) |  offset;;
     cfg_arcsync_write(ptr, data);
   }
@@ -308,7 +308,7 @@ void power_down_group(int cluster_id, int group_id) {
   }
   
   
-  ptr = (int*)(ARCSYNC_ADDR + CLUSTER_CTRL_STATUS + offset * NUM_CLUSTER + cluster_id * 4);
+  ptr = (int*)(ARCSYNC_BASE + CLUSTER_CTRL_STATUS + offset * NUM_CLUSTER + cluster_id * 4);
   data = 1;
   cfg_arcsync_write(ptr, data);
 }
@@ -319,7 +319,7 @@ void power_up_core(int cluster_id, int core_id) {
   int data;
   int* ptr;
 
-  ptr = (int*)(ARCSYNC_ADDR + CORE_CTRL_STATUS + NUM_CORE_PER_CLUSTER * cluster_id + core_id * 4);
+  ptr = (int*)(ARCSYNC_BASE + CORE_CTRL_STATUS + NUM_CORE_PER_CLUSTER * cluster_id + core_id * 4);
   data = 0;
   cfg_arcsync_write(ptr, data);
 }
@@ -338,7 +338,7 @@ void power_up_group(int cluster_id, int group_id) {
   }
   
   
-  ptr = (int*)(ARCSYNC_ADDR + CLUSTER_CTRL_STATUS + offset * NUM_CLUSTER + cluster_id * 4);
+  ptr = (int*)(ARCSYNC_BASE + CLUSTER_CTRL_STATUS + offset * NUM_CLUSTER + cluster_id * 4);
   data = 0;
   cfg_arcsync_write(ptr, data);
 }
@@ -366,18 +366,18 @@ void core_run_all(int cluster_id) {
   int* ptr;
   if (NPU_HAS_L2ARC) {
     int i = 0;
-    ptr = (int*)(ARCSYNC_ADDR + CORE_CTRL_STATUS + 4*NUM_CLUSTER * NUM_CORE_PER_CLUSTER + NUM_CORE_PER_CLUSTER * cluster_id + i * 4);
+    ptr = (int*)(ARCSYNC_BASE + CORE_CTRL_STATUS + 4*NUM_CLUSTER * NUM_CORE_PER_CLUSTER + NUM_CORE_PER_CLUSTER * cluster_id + i * 4);
     data = 1;
     cfg_arcsync_write(ptr, data);
   }
   for (int i=1; i<NPU_SLICE_NUM+1; i++) {
-      ptr = (int*)(ARCSYNC_ADDR + CORE_CTRL_STATUS + 4*NUM_CLUSTER * NUM_CORE_PER_CLUSTER + NUM_CORE_PER_CLUSTER * cluster_id + i * 4);
+      ptr = (int*)(ARCSYNC_BASE + CORE_CTRL_STATUS + 4*NUM_CLUSTER * NUM_CORE_PER_CLUSTER + NUM_CORE_PER_CLUSTER * cluster_id + i * 4);
       data = 1;
       cfg_arcsync_write(ptr, data);
   }
   if (DUO_L2ARC) {
     int i = NPU_SLICE_NUM+1;
-    ptr = (int*)(ARCSYNC_ADDR + CORE_CTRL_STATUS + 4*NUM_CLUSTER * NUM_CORE_PER_CLUSTER + NUM_CORE_PER_CLUSTER * cluster_id + i * 4);
+    ptr = (int*)(ARCSYNC_BASE + CORE_CTRL_STATUS + 4*NUM_CLUSTER * NUM_CORE_PER_CLUSTER + NUM_CORE_PER_CLUSTER * cluster_id + i * 4);
     data = 1;
     cfg_arcsync_write(ptr, data);
   }
@@ -388,18 +388,18 @@ void core_halt_all(int cluster_id) {
   int* ptr;
   if (NPU_HAS_L2ARC) {
     int i = 0;
-    ptr = (int*)(ARCSYNC_ADDR + CORE_CTRL_STATUS + 8*NUM_CLUSTER * NUM_CORE_PER_CLUSTER + NUM_CORE_PER_CLUSTER * cluster_id + i * 4);
+    ptr = (int*)(ARCSYNC_BASE + CORE_CTRL_STATUS + 8*NUM_CLUSTER * NUM_CORE_PER_CLUSTER + NUM_CORE_PER_CLUSTER * cluster_id + i * 4);
     data = 1;
     cfg_arcsync_write(ptr, data);
   }
   for (int i=1; i<NPU_SLICE_NUM+1; i++) {
-      ptr = (int*)(ARCSYNC_ADDR + CORE_CTRL_STATUS + 8*NUM_CLUSTER * NUM_CORE_PER_CLUSTER + NUM_CORE_PER_CLUSTER * cluster_id + i * 4);
+      ptr = (int*)(ARCSYNC_BASE + CORE_CTRL_STATUS + 8*NUM_CLUSTER * NUM_CORE_PER_CLUSTER + NUM_CORE_PER_CLUSTER * cluster_id + i * 4);
       data = 1;
       cfg_arcsync_write(ptr, data);
   }
   if (DUO_L2ARC) {
     int i = NPU_SLICE_NUM+1;
-    ptr = (int*)(ARCSYNC_ADDR + CORE_CTRL_STATUS + 8*NUM_CLUSTER * NUM_CORE_PER_CLUSTER + NUM_CORE_PER_CLUSTER * cluster_id + i * 4);
+    ptr = (int*)(ARCSYNC_BASE + CORE_CTRL_STATUS + 8*NUM_CLUSTER * NUM_CORE_PER_CLUSTER + NUM_CORE_PER_CLUSTER * cluster_id + i * 4);
     data = 1;
     cfg_arcsync_write(ptr, data);
   }
@@ -410,7 +410,7 @@ void slc_run_all(int cluster_id) {
   int* ptr;
   
   for (int i=1; i<NPU_SLICE_NUM+1; i++) {
-      ptr = (int*)(ARCSYNC_ADDR + CORE_CTRL_STATUS + 4*NUM_CLUSTER * NUM_CORE_PER_CLUSTER + NUM_CORE_PER_CLUSTER * cluster_id + i * 4);
+      ptr = (int*)(ARCSYNC_BASE + CORE_CTRL_STATUS + 4*NUM_CLUSTER * NUM_CORE_PER_CLUSTER + NUM_CORE_PER_CLUSTER * cluster_id + i * 4);
       data = 1;
       cfg_arcsync_write(ptr, data);
   }
@@ -421,7 +421,7 @@ void core_run(int cluster_id, int core_id) {
   int data;
   int* ptr;
 
-  ptr = (int*)(ARCSYNC_ADDR + CORE_CTRL_STATUS + 4*NUM_CLUSTER * NUM_CORE_PER_CLUSTER + NUM_CORE_PER_CLUSTER * cluster_id + core_id * 4);
+  ptr = (int*)(ARCSYNC_BASE + CORE_CTRL_STATUS + 4*NUM_CLUSTER * NUM_CORE_PER_CLUSTER + NUM_CORE_PER_CLUSTER * cluster_id + core_id * 4);
   data = 1;
   cfg_arcsync_write(ptr, data);
 }
@@ -430,7 +430,7 @@ void core_halt(int cluster_id, int core_id) {
   int data;
   int* ptr;
 
-  ptr = (int*)(ARCSYNC_ADDR + CORE_CTRL_STATUS + 8*NUM_CLUSTER * NUM_CORE_PER_CLUSTER + NUM_CORE_PER_CLUSTER * cluster_id + core_id * 4);
+  ptr = (int*)(ARCSYNC_BASE + CORE_CTRL_STATUS + 8*NUM_CLUSTER * NUM_CORE_PER_CLUSTER + NUM_CORE_PER_CLUSTER * cluster_id + core_id * 4);
   data = 1;
   cfg_arcsync_write(ptr, data);
 }
@@ -445,9 +445,9 @@ void set_intvect(int cluster_id) {
 	  data = 0x18000000 >> 10;
       data_low = (int)(data & 0xffffffff);
 	  data_high = (int)(data >> 32);
-      ptr = (int*)(ARCSYNC_ADDR + CORE_CTRL_STATUS + 12*NUM_CLUSTER * NUM_CORE_PER_CLUSTER + NUM_CORE_PER_CLUSTER * cluster_id + 0);
+      ptr = (int*)(ARCSYNC_BASE + CORE_CTRL_STATUS + 12*NUM_CLUSTER * NUM_CORE_PER_CLUSTER + NUM_CORE_PER_CLUSTER * cluster_id + 0);
       cfg_arcsync_write(ptr, data_low);
-      ptr = (int*)(ARCSYNC_ADDR + CORE_CTRL_STATUS + 16*NUM_CLUSTER * NUM_CORE_PER_CLUSTER + NUM_CORE_PER_CLUSTER * cluster_id + 0);
+      ptr = (int*)(ARCSYNC_BASE + CORE_CTRL_STATUS + 16*NUM_CLUSTER * NUM_CORE_PER_CLUSTER + NUM_CORE_PER_CLUSTER * cluster_id + 0);
       cfg_arcsync_write(ptr, data_high);
       cout << hex << "set set_intvect, core_id: 0" << " base:" << data_low << endl;
   }
@@ -456,9 +456,9 @@ void set_intvect(int cluster_id) {
     data = ((i-1) * 0x01000000) >> 10;
 	  data_low = (int)(data & 0xffffffff);
 	  data_high = (int)(data >> 32);
-	  ptr = (int*)(ARCSYNC_ADDR + CORE_CTRL_STATUS + 12*NUM_CLUSTER * NUM_CORE_PER_CLUSTER + NUM_CORE_PER_CLUSTER * cluster_id + i * 4);
+	  ptr = (int*)(ARCSYNC_BASE + CORE_CTRL_STATUS + 12*NUM_CLUSTER * NUM_CORE_PER_CLUSTER + NUM_CORE_PER_CLUSTER * cluster_id + i * 4);
       cfg_arcsync_write(ptr, data_low);
-	  ptr = (int*)(ARCSYNC_ADDR + CORE_CTRL_STATUS + 16*NUM_CLUSTER * NUM_CORE_PER_CLUSTER + NUM_CORE_PER_CLUSTER * cluster_id + i * 4);
+	  ptr = (int*)(ARCSYNC_BASE + CORE_CTRL_STATUS + 16*NUM_CLUSTER * NUM_CORE_PER_CLUSTER + NUM_CORE_PER_CLUSTER * cluster_id + i * 4);
       cfg_arcsync_write(ptr, data_high);
       cout << hex << "set set_intvect, core_id:" << i << " base:" << data_low << endl;
   }
@@ -469,9 +469,9 @@ void set_intvect(int cluster_id) {
 	  //data = 0x18000000 >> 10;
 	  data_low = (int)(data & 0xffffffff);
 	  data_high = (int)(data >> 32);
-	  ptr = (int*)(ARCSYNC_ADDR + CORE_CTRL_STATUS + 12*NUM_CLUSTER * NUM_CORE_PER_CLUSTER + NUM_CORE_PER_CLUSTER * cluster_id + i * 4);
+	  ptr = (int*)(ARCSYNC_BASE + CORE_CTRL_STATUS + 12*NUM_CLUSTER * NUM_CORE_PER_CLUSTER + NUM_CORE_PER_CLUSTER * cluster_id + i * 4);
       cfg_arcsync_write(ptr, data_low);
-	  ptr = (int*)(ARCSYNC_ADDR + CORE_CTRL_STATUS + 16*NUM_CLUSTER * NUM_CORE_PER_CLUSTER + NUM_CORE_PER_CLUSTER * cluster_id + i * 4);
+	  ptr = (int*)(ARCSYNC_BASE + CORE_CTRL_STATUS + 16*NUM_CLUSTER * NUM_CORE_PER_CLUSTER + NUM_CORE_PER_CLUSTER * cluster_id + i * 4);
       cfg_arcsync_write(ptr, data_high);
       cout << hex << "set set_intvect, core_id:" << i << " base:" << data_low << endl;
   }
@@ -481,37 +481,37 @@ void config_pmu_count(int cluster_id) {
   int data;
   int* ptr;
   //RSTCNT
-  ptr = (int*)(ARCSYNC_ADDR + CLUSTER_CTRL_STATUS + 32*NUM_CLUSTER + cluster_id * 4);
+  ptr = (int*)(ARCSYNC_BASE + CLUSTER_CTRL_STATUS + 32*NUM_CLUSTER + cluster_id * 4);
   data =1;
   cfg_arcsync_write(ptr, data);
 
   //PUCNT
-  ptr = (int*)(ARCSYNC_ADDR + CLUSTER_CTRL_STATUS + 36*NUM_CLUSTER + cluster_id * 4);
+  ptr = (int*)(ARCSYNC_BASE + CLUSTER_CTRL_STATUS + 36*NUM_CLUSTER + cluster_id * 4);
   data =1;
   cfg_arcsync_write(ptr, data);
 
   //PDCNT
-  ptr = (int*)(ARCSYNC_ADDR + CLUSTER_CTRL_STATUS + 40*NUM_CLUSTER + cluster_id * 4);
+  ptr = (int*)(ARCSYNC_BASE + CLUSTER_CTRL_STATUS + 40*NUM_CLUSTER + cluster_id * 4);
   data =1;
   cfg_arcsync_write(ptr, data);
 
   //PMU_CORE_LOGIC1
-  ptr = (int*)(ARCSYNC_ADDR + CLUSTER_CTRL_STATUS + 60*NUM_CLUSTER + cluster_id * 4);
+  ptr = (int*)(ARCSYNC_BASE + CLUSTER_CTRL_STATUS + 60*NUM_CLUSTER + cluster_id * 4);
   data =1;
   cfg_arcsync_write(ptr, data);
 
   //PMU_CORE_LOGIC2
-  ptr = (int*)(ARCSYNC_ADDR + CLUSTER_CTRL_STATUS + 64*NUM_CLUSTER + cluster_id * 4);
+  ptr = (int*)(ARCSYNC_BASE + CLUSTER_CTRL_STATUS + 64*NUM_CLUSTER + cluster_id * 4);
   data =2;
   cfg_arcsync_write(ptr, data);
 
   //PMU_GRP_LOGIC1
-  ptr = (int*)(ARCSYNC_ADDR + CLUSTER_CTRL_STATUS + 68*NUM_CLUSTER + cluster_id * 4);
+  ptr = (int*)(ARCSYNC_BASE + CLUSTER_CTRL_STATUS + 68*NUM_CLUSTER + cluster_id * 4);
   data =1;
   cfg_arcsync_write(ptr, data);
 
   //PMU_GRP_LOGIC2
-  ptr = (int*)(ARCSYNC_ADDR + CLUSTER_CTRL_STATUS + 72*NUM_CLUSTER + cluster_id * 4);
+  ptr = (int*)(ARCSYNC_BASE + CLUSTER_CTRL_STATUS + 72*NUM_CLUSTER + cluster_id * 4);
   data =2;
   cfg_arcsync_write(ptr, data);
 
@@ -525,18 +525,18 @@ void arcsync_core_rst_assert_all(int cluster_id) {
 
   if (NPU_HAS_L2ARC) {
     i = 0;
-    ptr = (int*)(ARCSYNC_ADDR + CORE_CTRL_STATUS + NUM_CORE_PER_CLUSTER * NUM_CLUSTER * 24 + cluster_id * NUM_CORE_PER_CLUSTER + i * 4); 
+    ptr = (int*)(ARCSYNC_BASE + CORE_CTRL_STATUS + NUM_CORE_PER_CLUSTER * NUM_CLUSTER * 24 + cluster_id * NUM_CORE_PER_CLUSTER + i * 4); 
     data = (0x5A5A<<16) | i;
   }
   
   for (i=1; i<=NPU_SLICE_NUM; i++) {
-    ptr = (int*)(ARCSYNC_ADDR + CORE_CTRL_STATUS + NUM_CORE_PER_CLUSTER * NUM_CLUSTER * 24 + cluster_id * NUM_CORE_PER_CLUSTER + i * 4); 
+    ptr = (int*)(ARCSYNC_BASE + CORE_CTRL_STATUS + NUM_CORE_PER_CLUSTER * NUM_CLUSTER * 24 + cluster_id * NUM_CORE_PER_CLUSTER + i * 4); 
     data = (0x5A5A<<16) | i;
   }
   
   if (DUO_L2ARC) {
     i = NPU_SLICE_NUM+1;
-    ptr = (int*)(ARCSYNC_ADDR + CORE_CTRL_STATUS + NUM_CORE_PER_CLUSTER * NUM_CLUSTER * 24 + cluster_id * NUM_CORE_PER_CLUSTER + i * 4); 
+    ptr = (int*)(ARCSYNC_BASE + CORE_CTRL_STATUS + NUM_CORE_PER_CLUSTER * NUM_CLUSTER * 24 + cluster_id * NUM_CORE_PER_CLUSTER + i * 4); 
     data = (0x5A5A<<16) | i;
   }
   cfg_arcsync_write(ptr, data);
@@ -559,7 +559,7 @@ void arcsync_core_rst_dessert_all(int cluster_id) {
   if (0==NPU_CLK_ENA_RST) {
     //enable clock gate
     //enable all group clock enable
-    ptr = (int*)(ARCSYNC_ADDR + CLUSTER_CTRL_STATUS + NUM_CLUSTER * 4 + cluster_id * 4);
+    ptr = (int*)(ARCSYNC_BASE + CLUSTER_CTRL_STATUS + NUM_CLUSTER * 4 + cluster_id * 4);
     data =(0xA5A5<<16) |  0X4688;
     cfg_arcsync_write(ptr, data);
 
@@ -568,27 +568,27 @@ void arcsync_core_rst_dessert_all(int cluster_id) {
   }
 
   //de-assert all group reset
-  ptr = (int*)(ARCSYNC_ADDR + CLUSTER_CTRL_STATUS + NUM_CLUSTER * 8 + cluster_id * 4);
+  ptr = (int*)(ARCSYNC_BASE + CLUSTER_CTRL_STATUS + NUM_CLUSTER * 8 + cluster_id * 4);
   data =(0xA5A5<<16) |  0X468D;
   cfg_arcsync_write(ptr, data);
 
   //de-assert all core rest
   if (NPU_HAS_L2ARC) {
     i = 0;
-    ptr = (int*)(ARCSYNC_ADDR + CORE_CTRL_STATUS + NUM_CORE_PER_CLUSTER * NUM_CLUSTER * 24 + cluster_id * NUM_CORE_PER_CLUSTER + i * 4); 
+    ptr = (int*)(ARCSYNC_BASE + CORE_CTRL_STATUS + NUM_CORE_PER_CLUSTER * NUM_CLUSTER * 24 + cluster_id * NUM_CORE_PER_CLUSTER + i * 4); 
     data = (0xA5A5<<16) | i;
     cfg_arcsync_write(ptr, data);
   }
   
   for (i=1; i<=NPU_SLICE_NUM; i++) {
-       ptr = (int*)(ARCSYNC_ADDR + CORE_CTRL_STATUS + NUM_CORE_PER_CLUSTER * NUM_CLUSTER * 24 + cluster_id * NUM_CORE_PER_CLUSTER + i * 4); 
+       ptr = (int*)(ARCSYNC_BASE + CORE_CTRL_STATUS + NUM_CORE_PER_CLUSTER * NUM_CLUSTER * 24 + cluster_id * NUM_CORE_PER_CLUSTER + i * 4); 
 	   data = (0xA5A5<<16) | i;
        cfg_arcsync_write(ptr, data);
   }
   
   if (DUO_L2ARC) {
     i = NPU_SLICE_NUM+1;
-    ptr = (int*)(ARCSYNC_ADDR + CORE_CTRL_STATUS + NUM_CORE_PER_CLUSTER * NUM_CLUSTER * 24 + cluster_id * NUM_CORE_PER_CLUSTER + i * 4); 
+    ptr = (int*)(ARCSYNC_BASE + CORE_CTRL_STATUS + NUM_CORE_PER_CLUSTER * NUM_CLUSTER * 24 + cluster_id * NUM_CORE_PER_CLUSTER + i * 4); 
     data = (0xA5A5<<16) | i;
     cfg_arcsync_write(ptr, data);
   }
@@ -598,7 +598,7 @@ void arcsync_core_rst_dessert_all(int cluster_id) {
 void arcsync_core_rst_assert(int cluster_id, int core_id) {
   int data;
   int* ptr;
-  ptr = (int*)(ARCSYNC_ADDR + CORE_CTRL_STATUS + NUM_CORE_PER_CLUSTER * NUM_CLUSTER * 24 + cluster_id * NUM_CORE_PER_CLUSTER  + core_id * 4); 
+  ptr = (int*)(ARCSYNC_BASE + CORE_CTRL_STATUS + NUM_CORE_PER_CLUSTER * NUM_CLUSTER * 24 + cluster_id * NUM_CORE_PER_CLUSTER  + core_id * 4); 
   data = (0x5A5A<<16) | core_id;
   cfg_arcsync_write(ptr, data);
 }
@@ -610,7 +610,7 @@ void arcsync_l1_group_rst_assert(int cluster_id, int group_id) {
   int offset;
 
   for (int i=0; i<NPU_NUM_SLC_PER_GRP; i++) {
-      ptr = (int*)(ARCSYNC_ADDR + CORE_CTRL_STATUS + NUM_CORE_PER_CLUSTER * NUM_CLUSTER * 24 + cluster_id * NUM_CORE_PER_CLUSTER + core_id * 4); 
+      ptr = (int*)(ARCSYNC_BASE + CORE_CTRL_STATUS + NUM_CORE_PER_CLUSTER * NUM_CLUSTER * 24 + cluster_id * NUM_CORE_PER_CLUSTER + core_id * 4); 
       data = (0x5A5A<<16) | core_id;
 	  cout << "reset core_id" << core_id << endl;
       cfg_arcsync_write(ptr, data);
@@ -624,7 +624,7 @@ void arcsync_l1_group_rst_assert(int cluster_id, int group_id) {
       case 3 : offset = 0x4000; break;
     }
 
-    ptr = (int*)(ARCSYNC_ADDR + CLUSTER_CTRL_STATUS +  8 *NUM_CLUSTER + cluster_id * 4);
+    ptr = (int*)(ARCSYNC_BASE + CLUSTER_CTRL_STATUS +  8 *NUM_CLUSTER + cluster_id * 4);
     data =(0x5A5A<<16) |  offset;
     cfg_arcsync_write(ptr, data);
 
@@ -637,7 +637,7 @@ void arcsync_l1_group_rst_dessert(int cluster_id, int group_id) {
   int offset;
 
   for (int i=0; i<NPU_NUM_SLC_PER_GRP; i++) {
-      ptr = (int*)(ARCSYNC_ADDR + CORE_CTRL_STATUS + NUM_CORE_PER_CLUSTER * NUM_CLUSTER * 24 + cluster_id * NUM_CORE_PER_CLUSTER + core_id * 4); 
+      ptr = (int*)(ARCSYNC_BASE + CORE_CTRL_STATUS + NUM_CORE_PER_CLUSTER * NUM_CLUSTER * 24 + cluster_id * NUM_CORE_PER_CLUSTER + core_id * 4); 
       data = (0xA5A5<<16) | core_id;
       cfg_arcsync_write(ptr, data);
 	  core_id++;
@@ -650,7 +650,7 @@ void arcsync_l1_group_rst_dessert(int cluster_id, int group_id) {
       case 3 : offset = 0x4000; break;
     }
 
-    ptr = (int*)(ARCSYNC_ADDR + CLUSTER_CTRL_STATUS +  8 *NUM_CLUSTER + cluster_id * 4);
+    ptr = (int*)(ARCSYNC_BASE + CLUSTER_CTRL_STATUS +  8 *NUM_CLUSTER + cluster_id * 4);
     data =(0xA5A5<<16) |  offset;
     cfg_arcsync_write(ptr, data);
 
@@ -668,19 +668,19 @@ void arcsync_l2_group_rst_assert(int cluster_id) {
 	}
 
     //rst L2ARC	
-    ptr = (int*)(ARCSYNC_ADDR + CORE_CTRL_STATUS + NUM_CORE_PER_CLUSTER * NUM_CLUSTER * 24 + cluster_id * NUM_CORE_PER_CLUSTER  + core_id * 4); 
+    ptr = (int*)(ARCSYNC_BASE + CORE_CTRL_STATUS + NUM_CORE_PER_CLUSTER * NUM_CLUSTER * 24 + cluster_id * NUM_CORE_PER_CLUSTER  + core_id * 4); 
     data = (0x5A5A<<16) | core_id;
     cfg_arcsync_write(ptr, data);
   
     if (DUO_L2ARC) {  
       core_id = NPU_SLICE_NUM + 1;
-      ptr = (int*)(ARCSYNC_ADDR + CORE_CTRL_STATUS + NUM_CORE_PER_CLUSTER * NUM_CLUSTER * 24 + cluster_id * NUM_CORE_PER_CLUSTER + core_id * 4); 
+      ptr = (int*)(ARCSYNC_BASE + CORE_CTRL_STATUS + NUM_CORE_PER_CLUSTER * NUM_CLUSTER * 24 + cluster_id * NUM_CORE_PER_CLUSTER + core_id * 4); 
       data = (0x5A5A<<16) | core_id;
       cfg_arcsync_write(ptr, data);
     }
 
 	//rst L2GRP
-    ptr = (int*)(ARCSYNC_ADDR + CLUSTER_CTRL_STATUS +  8 *NUM_CLUSTER + cluster_id * 4);
+    ptr = (int*)(ARCSYNC_BASE + CLUSTER_CTRL_STATUS +  8 *NUM_CLUSTER + cluster_id * 4);
     data =(0x5A5A<<16) |  offset;
     cfg_arcsync_write(ptr, data);
 }
@@ -696,18 +696,18 @@ void arcsync_l2_group_rst_dessert(int cluster_id) {
 	    arcsync_l1_group_rst_dessert(cluster_id, i);
 	}
 	//rst L2ARC	
-    ptr = (int*)(ARCSYNC_ADDR + CORE_CTRL_STATUS + NUM_CORE_PER_CLUSTER * NUM_CLUSTER * 24 + cluster_id * NUM_CORE_PER_CLUSTER + core_id * 4); 
+    ptr = (int*)(ARCSYNC_BASE + CORE_CTRL_STATUS + NUM_CORE_PER_CLUSTER * NUM_CLUSTER * 24 + cluster_id * NUM_CORE_PER_CLUSTER + core_id * 4); 
     data = (0xA5A5<<16) | core_id;
     cfg_arcsync_write(ptr, data);
     if (DUO_L2ARC) {  
       core_id = NPU_SLICE_NUM + 1;
-      ptr = (int*)(ARCSYNC_ADDR + CORE_CTRL_STATUS + NUM_CORE_PER_CLUSTER * NUM_CLUSTER * 24 + cluster_id * NUM_CORE_PER_CLUSTER + core_id * 4); 
+      ptr = (int*)(ARCSYNC_BASE + CORE_CTRL_STATUS + NUM_CORE_PER_CLUSTER * NUM_CLUSTER * 24 + cluster_id * NUM_CORE_PER_CLUSTER + core_id * 4); 
       data = (0xA5A5<<16) | core_id;
       cfg_arcsync_write(ptr, data);
     }
     
 	//rst L2GRP
-    ptr = (int*)(ARCSYNC_ADDR + CLUSTER_CTRL_STATUS +  8 *NUM_CLUSTER + cluster_id * 4);
+    ptr = (int*)(ARCSYNC_BASE + CLUSTER_CTRL_STATUS +  8 *NUM_CLUSTER + cluster_id * 4);
     data =(0xA5A5<<16) |  offset;
     cfg_arcsync_write(ptr, data);
 
@@ -716,7 +716,7 @@ void arcsync_l2_group_rst_dessert(int cluster_id) {
 void arcsync_core_rst_dessert(int cluster_id, int core_id) {
   int data;
   int* ptr;
-  ptr = (int*)(ARCSYNC_ADDR + CORE_CTRL_STATUS + NUM_CORE_PER_CLUSTER * NUM_CLUSTER * 24 + cluster_id * NUM_CORE_PER_CLUSTER  + core_id * 4);   
+  ptr = (int*)(ARCSYNC_BASE + CORE_CTRL_STATUS + NUM_CORE_PER_CLUSTER * NUM_CLUSTER * 24 + cluster_id * NUM_CORE_PER_CLUSTER  + core_id * 4);   
   data = (0xA5A5<<16) | core_id;
   cfg_arcsync_write(ptr, data);
 }

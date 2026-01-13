@@ -26,8 +26,8 @@
 //#include <cmath>
 #include <cstdint>
 #include <iostream>
-#include "npu_config.hpp"     // NOLINT [build/include_subdir]
-#include "npu_defines.hpp"    // NOLINT [build/include_subdir]
+#include "npx_apis/shared/common/npu_config.hpp"     // NOLINT [build/include_subdir]
+#include "npx_apis/shared/common/npu_defines.hpp"    // NOLINT [build/include_subdir]
 
 
 #define NPU_STRONG_TYPEDEF(T, D)                                                 \

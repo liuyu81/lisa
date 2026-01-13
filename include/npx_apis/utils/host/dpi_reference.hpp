@@ -8,17 +8,14 @@
 #if NPU_RTL_SIMULATOR==1
   #include "xrun_hdrs.h"
   #define HOST_EXEC     int host_exec
-  #define HOST_EXEC_POST int host_exec_post
   #define HOST_EXEC_RET return 0
 #elif NPU_RTL_SIMULATOR==2
   #include "sv2c.h"
   #define HOST_EXEC     int host_exec
-  #define HOST_EXEC_POST int host_exec_post
   #define HOST_EXEC_RET return 0
 #else
   #include "vc_hdrs.h"
   #define HOST_EXEC     void host_exec
-  #define HOST_EXEC_POST void host_exec_post
   #define HOST_EXEC_RET return
 #endif
 #include <iostream>

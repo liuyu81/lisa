@@ -22,7 +22,7 @@
 #ifndef SHARED_COMMON_TENSOR_API_IMPL_TENSOR_INLINE_HPP_
 #define SHARED_COMMON_TENSOR_API_IMPL_TENSOR_INLINE_HPP_
 
-#include "tensor_hw_config.hpp"
+#include "npx_apis/tensor_api/tensor_hw_config.hpp"
 
 //
 // All identifiers related to the tensor API go into namespace tensor::v200

@@ -9,7 +9,10 @@
 #define NUM_GRP          NPU_NUM_GRP
 #define NUM_SLC_IN_GRP   NPU_NUM_SLC_PER_GRP
 #define NUM_L2ARC        DUO_L2ARC ? 2 : (NPU_HAS_L2ARC ? 1 : 0)
-
+#define NPX_DMI_BASE               0xe0000000
+#define CFG_DMI_BASE               0xf0000000
+#define ARCSYNC_BASE               (0xd4000000)
+#define CLN1P0_CFG_BASE            (CFG_DMI_BASE + 0x0)
 
 //local CPU core address map
 #define LOCAL_PERI_BASE             0xF0000000
@@ -52,7 +55,20 @@
 #define L1_PERI_AM_BASE             (LOCAL_PERI_BASE + L1_AM_OFFSET       )
 #define L1_PERI_VM_BASE             (LOCAL_PERI_BASE + L1_VM_OFFSET       )
 //End CPU core address map
+//
+//Inter Cluster address map
+//Global SCMs(IC0)
+#define INTER_CLST0_BASE            0xB0000000
+#define IC_NPU0_SCM_BASE            (INTER_CLST0_BASE + 0x1000000 * 0)
+#define IC_NPU1_SCM_BASE            (INTER_CLST0_BASE + 0x1000000 * 1)
+//...
 
+//Global control(IC1)
+#define INTER_CLST1_BASE            0xD0000000
+#define IC_NPU0_L2_PERI_BASE        (INTER_CLST1_BASE + 0x400000 * 0)
+#define IC_NPU1_L2_PERI_BASE        (INTER_CLST1_BASE + 0x400000 * 1)
+//...
+#define IC_ARCSYNC_MMIO_BASE        (INTER_CLST1_BASE + 0x400000 * 16)
 
 //Local Cluster address map
 #define LOCAL_CLST0_BASE            0xE0000000
@@ -84,6 +100,7 @@
 #define LC_L2_PERI_BASE             (LOCAL_CLST0_BASE + 0x400000 * 24)
 #define LC_CLN_AUX_BASE             (LOCAL_CLST0_BASE + 0x400000 * 25) //+0x6400000
 #define LC_CSM_BASE                 (LOCAL_CLST0_BASE + 0x08000000)
+//#define LC_CSM_BASE                 0xD0000000
 
 #define LC_L2_PERI_DM_BASE          (LC_L2_PERI_BASE + L2_DM_OFFSET        )
 #define LC_L2_ISTU0_MMIO_BASE       (LC_L2_PERI_BASE + L2_ISTU0_MMIO_OFFSET)
