@@ -1,0 +1,60 @@
+pipeline {
+  agent {
+    docker {
+      reuseNode 'true'
+      image 'huimt-ci:ubuntu-2204'
+      alwaysPull 'true'
+      args '-v /var/run/docker.sock:/var/run/docker.sock -v /usr/bin/docker:/usr/bin/docker -v /etc/docker/daemon.json:/etc/docker/daemon.json'
+    }
+  }
+  options {
+    gitLabConnection('GitLab')
+  }
+
+  stages {
+    stage('prepare') {
+      post {
+        always {
+          script { update_status(env.STAGE_NAME, currentBuild.currentResult) }
+        }
+      }
+      steps {
+        script { update_status(env.STAGE_NAME, 'running') }
+        // update submodules
+        checkout([
+          $class: 'GitSCM',
+          branches: [[
+            name: env.GIT_BRANCH
+          ]],
+          extensions: [[
+            $class: 'SubmoduleOption',
+            disableSubmodules: false,
+            parentCredentials: true,
+            recursiveSubmodules: true,
+            reference: '',
+            trackingSubmodules: false
+          ]],
+          userRemoteConfigs: [[
+            url: env.GIT_URL,
+            credentialsId: env.GIT_CREDENTIALS_ID
+          ]]
+        ])
+        sh 'git clean -xfd -f'
+      }
+    }
+
+    stage('build') {
+      post {
+        always {
+          script { update_status(env.STAGE_NAME, currentBuild.currentResult) }
+        }
+      }
+      steps{
+        script { update_status(env.STAGE_NAME, 'running') }
+        sh """
+            mkdir -p build && cd build && cmake .. && make hello_world
+        """
+      }
+    } // build
+  }
+}
