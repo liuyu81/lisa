@@ -23,6 +23,16 @@ set(
   CACHE FILEPATH "Cross compile toolchain file path." FORCE
 )
 
+set(
+  AUTO_GENERATION_NOTICE "Auto generated. Don't edit it manually!"
+  CACHE STRING "Auto generated notice."
+)
+
+set(
+  CONFIG_PLATFORM "FPGA"
+  CACHE STRING "Specify the target platform (e.g. FPGA, ASIC, SIM)"
+)
+
 project(lisa CXX ASM C)
 
 set(CMAKE_CXX_STANDARD 20)
@@ -31,6 +41,10 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 set(CMAKE_LIBRARY_OUTPUT_DIRECTORY ${BUILD_DIR}/lib)
 set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY ${BUILD_DIR}/lib)
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${BUILD_DIR}/bin)
+
+string(TOUPPER ${CONFIG_PLATFORM} CONFIG_PLATFORM_UPPER)
+set(CONFIG_PLATFORM_${CONFIG_PLATROM_UPPER} ON)
+configure_file(${CMAKE_EXT_DIR}/build_options.h.in ${CODEGEN_DIR}/build_options.h @ONLY)
 
 set(
   common_flags
