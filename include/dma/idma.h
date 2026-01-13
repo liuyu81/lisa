@@ -1,13 +1,10 @@
-#include <iostream>
-#include <string.h>
-#include <cstdio>
-#include "tensor_utils.hpp"
-#include "plic_utils.hpp"
+#include "npx_apis/npu_idma/tensor_utils.hpp"
+#include "utils/plic_utils.hpp"
 #include "utils/cln_map.hpp"
 #include "utils/run_hlapi.hpp"
 #include "utils/npu_mem_utils.hpp"
 #include "utils/npu_mem_map_define.hpp"
-#include "utils.hpp"
+#include "utils/mem_bases.hpp"
 
 using namespace npu;
 using namespace tensor::v200;
@@ -35,15 +32,15 @@ public:
     tensor_t<pix_t,4>* p_vmtns = nullptr;
     tensor_t<pix_t,4>* p_vmftns_ptr = nullptr;
 
-    IDMA(shape<4> s_shp, shape<4> s_sub, shape<4> s_pos, uint64_t s_addr,
-         shape<4> d_shp, shape<4> d_sub, shape<4> d_pos, uint64_t d_addr)
-        : src_shape(s_shp), src_sub_shape(s_sub), src_pos(s_pos), src_addr(s_addr),
-          dst_shape(d_shp), dst_sub_shape(d_sub), dst_pos(d_pos), dst_addr(d_addr) {
+    IDMA(shape<4> xm_fshp, shape<4> xm_cshp, shape<4> xm_pos, uint64_t src_addr,
+         shape<4> vm_fshp, shape<4> vm_cshp, shape<4> vm_pos, uint64_t dst_addr)
+        : src_shape(xm_fshp), src_sub_shape(xm_cshp), src_pos(xm_pos), src_addr(src_addr),
+          dst_shape(vm_fshp), dst_sub_shape(vm_cshp), dst_pos(vm_pos), dst_addr(dst_addr) {
 
-            src_buf_host.set_base((pix_t*)s_addr);
-            src_buf_host.set_size(get_shape_size(s_shp));
-            dst_buf_host.set_base(reinterpret_cast<pix_t*>(d_addr));
-            dst_buf_host.set_size(get_shape_size(d_shp));
+            src_buf_host.set_base((pix_t*)src_addr);
+            src_buf_host.set_size(get_shape_size(xm_fshp));
+            dst_buf_host.set_base(reinterpret_cast<pix_t*>(dst_addr));
+            dst_buf_host.set_size(get_shape_size(vm_fshp));
         }
 
     dma_params_impl_main gen_hlapi() {
@@ -68,8 +65,8 @@ public:
     }
 };
 
-void tensor_copy(shape<4> s_shp, shape<4> s_sub, shape<4> s_pos, uint64_t s_addr,
-    shape<4> d_shp, shape<4> d_sub, shape<4> d_pos, uint64_t d_addr) {
+void tensor_copy(shape<4> xm_fshp, shape<4> xm_cshp, shape<4> xm_pos, uint64_t src_addr,
+    shape<4> vm_fshp, shape<4> vm_cshp, shape<4> vm_pos, uint64_t dst_addr) {
     
     // create idma object
     IDMA* idma_inst = new IDMA(xm_fshp, xm_cshp, xm_pos, src_addr,
@@ -93,7 +90,7 @@ void tensor_copy(shape<4> s_shp, shape<4> s_sub, shape<4> s_pos, uint64_t s_addr
     dma_rt& rt(*create(*dmalloc, *params));
     
     printf("runtime: running hlapi\n"); fflush(stdout);
-    run_hlapi(&rt, get_mmio_base_idma());
+    run_dma_hlapi(&rt, get_mmio_base_idma());
     printf("HLAPI executed\n");
     ctrl_dma_regs<dma_hlapi_t>& regs(*reinterpret_cast<npu::ctrl_dma_regs<npu_dma::dma_hlapi_t>*>(get_mmio_base_idma()));
     wait_for(InterruptIDs::IDMA);
