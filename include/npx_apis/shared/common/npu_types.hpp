@@ -33,7 +33,7 @@
 #include "npu_defines.hpp"  // NOLINT [build/include_subdir]
 
 // tensor API
-#include "tensor.hpp"  // NOLINT [build/include_subdir]
+#include "npx_apis/tensor_api/tensor.hpp"  // NOLINT [build/include_subdir]
 
 //
 // All identifiers related to the NPU go into namespace npu

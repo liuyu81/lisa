@@ -22,8 +22,8 @@
 #ifndef TENSOR_DMA_TYPES_INCLUDED
 #define TENSOR_DMA_TYPES_INCLUDED
 
-#include "npu_dma_hlapi.hpp"
-#include "npu_stu_hlapi.hpp"
+#include "npx_apis/shared/common/npu_dma_hlapi.hpp"
+#include "npx_apis/shared/common/npu_stu_hlapi.hpp"
 
 //
 // All identifiers related to the tensor API go into namespace tensor::v200

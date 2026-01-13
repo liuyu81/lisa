@@ -32,7 +32,7 @@
 // Include implementation specific data structures
 //
 ///////////////////////////////////////////////////////////////////////////////////////////////
-#include "tensor_dma_types.hpp"
+#include "npx_apis/shared/common/tensor_api_impl/tensor_dma_types.hpp"
 
 //
 // All identifiers related to the tensor API go into namespace tensor::v200
@@ -180,7 +180,7 @@ namespace tensor::v200 {
     void get_rt_params(dma_params_impl_main&);
     
   private:
-#include "tensor_dma_param_priv.hpp"    
+#include "npx_apis/shared/common/tensor_api_impl/tensor_dma_param_priv.hpp"    
   };
 
 
@@ -364,7 +364,7 @@ namespace tensor::v200 {
 
   private:
     // include implementation specific private members
-#include "tensor_dma_rt_priv.hpp"
+#include "npx_apis/shared/common/tensor_api_impl/tensor_dma_rt_priv.hpp"
   };
 
   // list object for DMA objects
@@ -379,7 +379,7 @@ namespace tensor::v200 {
     // execute the list of descriptors
     void execute();
     // include implementation specific private members
-#include "tensor_dma_rt_list_priv.hpp"
+#include "npx_apis/shared/common/tensor_api_impl/tensor_dma_rt_list_priv.hpp"
   };
 
   //
@@ -389,5 +389,5 @@ namespace tensor::v200 {
 
 }
   // include implementation specific inline functions
-#include "tensor_dma_inline.hpp"
+#include "npx_apis/shared/common/tensor_api_impl/tensor_dma_inline.hpp"
 #endif

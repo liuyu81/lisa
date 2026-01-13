@@ -15,7 +15,7 @@
 #ifndef NPU_MEM_UTILS
 #define NPU_MEM_UTILS
 
-#include "npu_config.hpp"
+#include "npx_apis/shared/common/npu_config.hpp"
 
 #ifdef RTL_ARC
 #include "utils/arc_irq_expcn.hpp"
