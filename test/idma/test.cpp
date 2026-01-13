@@ -1,3 +1,7 @@
+#include <iostream>
+#include <string.h>
+#include <cstdio>
+
 #include "lisa.h"
 
 
