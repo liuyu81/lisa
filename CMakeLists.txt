@@ -34,7 +34,7 @@ set(
 )
 
 project(lisa CXX ASM C)
-
+add_compile_definitions(RTL_ARC)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
@@ -71,6 +71,7 @@ add_compile_options(
   $<$<CONFIG:Release>:-O2>
 
   -fno-common
+  -fpermissive
   -Wall
   -Wextra
 

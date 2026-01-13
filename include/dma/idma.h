@@ -1,14 +1,18 @@
+#include <iostream>
+#include <string.h>
+#include "npx_apis/tensor_api/tensor_dma.hpp"
 #include "npx_apis/npu_idma/tensor_utils.hpp"
-#include "utils/plic_utils.hpp"
-#include "utils/cln_map.hpp"
-#include "utils/run_hlapi.hpp"
-#include "utils/npu_mem_utils.hpp"
-#include "utils/npu_mem_map_define.hpp"
-#include "utils/mem_bases.hpp"
-
+#include "npx_apis/utils/plic_utils.hpp"
+#include "npx_apis/utils/run_hlapi.hpp"
 using namespace npu;
 using namespace tensor::v200;
 using namespace npu_dma;
+#include "npx_apis/utils/cln_map.hpp"
+#include "npx_apis/utils/npu_mem_utils.hpp"
+#include "npx_apis/utils/npu_mem_map_define.hpp"
+#include "npx_apis/utils/mem_bases.hpp"
+
+
 
 class IDMA {
 public:
@@ -83,11 +87,9 @@ void tensor_copy(shape<4> xm_fshp, shape<4> xm_cshp, shape<4> xm_pos, uint64_t s
     printf("runtime: creating alloc\n"); fflush(stdout);
     mem_alloc_t* dmalloc = new mem_alloc_t((uint64_t)get_fast_dccm_base(), 0x10000);
     printf("dmalloc ptr: %p\n", dmalloc); fflush(stdout);
-
-    dma_params_impl_main* params = reinterpret_cast<dma_params_impl_main*>(dma_hlapi);
     
     printf("runtime: creating rt\n"); fflush(stdout);
-    dma_rt& rt(*create(*dmalloc, *params));
+    dma_rt& rt(*create(*dmalloc, dma_hlapi));
     
     printf("runtime: running hlapi\n"); fflush(stdout);
     run_dma_hlapi(&rt, get_mmio_base_idma());

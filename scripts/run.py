@@ -7,6 +7,8 @@ XM_BASE = 0x20000
 VM_BASE = 0xf0200000
 AM_BASE = 0xf0100000
 DM_BASE = 0x70000000
+STDOUT_START = 0x30000000
+STDOUT_END = 0x30001000
 
 mem_bases = {
     'xm': XM_BASE,
@@ -59,40 +61,53 @@ def dump_files_by_yaml(yaml_path):
         print(f"[*] Dumping {hex(start_addr)}--{hex(end_addr)} to {filepath}")
         gdb.execute(f"dump memory {filepath} {start_addr} {end_addr}")
 
+
+def clear_memory_range(start_addr, end_addr):
+    length = end_addr - start_addr
+    assert length > 0
+    # 创建全 0 的字节流
+    zeros = b'\x00' * length
+    # 获取当前进程并写入
+    inf = gdb.selected_inferior()
+    inf.write_memory(start_addr, zeros)
+
+
 def main():
     # 从环境变量获取 YAML 路径
     yaml_path = os.environ.get('GDB_CONFIG_YAML')
-    if not yaml_path:
-        print("Error: Environment variable GDB_CONFIG_YAML is not set")
-        gdb.execute("quit")
-        return
 
     try:
-        # 1. 连接远程并初始化
+        # 连接远程并初始化
         gdb.execute("target remote yxsh.com:3333")
         gdb.execute("set pagination off")
+
+        # 清空标准输出
+        clear_memory_range(STDOUT_START, STDOUT_END)
         
-        # 2. 加载 ELF (此时 GDB 已经通过命令行加载了文件，执行 load 即可)
+        # 加载 ELF
         print("[*] Loading ELF to target...")
         gdb.execute("load")
         
-        # 3. 写入输入数据 (必须在连接之后)
-        load_files_to_mem_by_yaml(yaml_path)
+        if yaml_path: # 写入输入数据
+            load_files_to_mem_by_yaml(yaml_path)
         
-        # 4. 设置断点
-        gdb.Breakpoint("_write")
+        # 设置断点
+        gdb.Breakpoint("exit")
         
-        # 5. 运行
+        # 运行
         print("[*] Running until exit...")
         gdb.execute("continue")
         
-        # 6. 运行到断点后执行 Dump
-        print("[*] Breakpoint hit. Dumping memory...")
-        dump_files_by_yaml(yaml_path)
+        if yaml_path:  # 运行到断点后执行 Dump
+            print("[*] Write finished. Dumping memory...")
+            dump_files_by_yaml(yaml_path)
 
-        # 7. 打印标准输出
-        gdb.execute('dump memory mem.bin 0x30000000 0x30001000')
+        # 打印标准输出
+        gdb.execute(f'dump memory mem.bin {STDOUT_START} {STDOUT_END}')
+        print('----------------------------------------------------')
         gdb.execute('shell strings mem.bin')
+        os.remove('mem.bin')
+        print('----------------------------------------------------')
         
     except gdb.error as e:
         print(f"GDB Runtime Error: {e}")

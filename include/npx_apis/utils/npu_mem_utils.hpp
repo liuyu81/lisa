@@ -18,7 +18,6 @@
 #include "npx_apis/shared/common/npu_config.hpp"
 
 #ifdef RTL_ARC
-#include "utils/arc_irq_expcn.hpp"
 #elif defined HOST_DPI
 
 #else
@@ -42,7 +41,7 @@ void set_type_init(const uint8_t& i, T& o){
 template <typename T>
 void do_write(T* start_ptr, int tsz, T fix_value) {
 #ifdef RTL_ARC
-  _Uncached volatile T *ptr = start_ptr;
+  volatile T *ptr = start_ptr;
   for(int i=0; i < tsz; i++){
     *ptr++ = (T)(i + fix_value);
   }
@@ -59,7 +58,7 @@ void do_write(T* start_ptr, int tsz, T fix_value) {
 template <typename T>
 void do_read(T* start_ptr, T& r) {
 #ifdef RTL_ARC
-  _Uncached volatile T *ptr = start_ptr;
+  volatile T *ptr = start_ptr;
   r = *ptr;
 #else
   r  = mem_read(start_ptr);
@@ -70,7 +69,7 @@ template <typename T>
 void do_read_only(T* start_ptr, int tsz) {
   T r;
 #ifdef RTL_ARC
-  _Uncached volatile T *ptr = start_ptr;
+  volatile T *ptr = start_ptr;
   for(int i=0; i < tsz; i++){
     r = *ptr++;
   }
@@ -95,7 +94,7 @@ template <typename T>
 int do_check(T* start_ptr, int tsz, T fix_value) {
   int err=0;
 #ifdef RTL_ARC
-  _Uncached volatile T *ptr = start_ptr;
+  volatile T *ptr = start_ptr;
 #else
   T *ptr = start_ptr;
 #endif
@@ -199,84 +198,6 @@ void mem_raw_test(T* base, uint32_t test_sz, T v0) {
 }
 
 
-template <typename T>
-void mem_writeable_test(T* base, bool canwrite=1, bool canread=1) {
-  //set initial value 
-  T v0;
-  set_type_init(uint8_t(0x68), v0);
-#ifdef RTL_ARC
-  clear_ecr();
-  excpn_intention_flag = !canwrite ;    
-  do_write((T*)(base), 1, v0);  
-  _sync();
-  excpn_intention_flag=0;
-  //check exception
-  if(!canwrite){
-    // bus error from data memory 
-    check_excpn_taken(ECR_DATA_BUS_ERR);
-  }
-  else { check_excpn_taken(0); }
- 
-
-  clear_ecr();
-  excpn_intention_flag = !canread ;    
-  do_read((T*)(base), v0);
-  _sync();
-  excpn_intention_flag=0;
-  //check exception
-  if(!canread){
-    // bus error from data memory 
-    check_excpn_taken(ECR_DATA_BUS_ERR);
-  }
-  else { check_excpn_taken(0); }
-#elif defined HOST_DPI 
-  int resp;
-  //write test
-  resp = canwrite ? 0 : 2;
-  set_expect_resp(resp);
-  do_write((T*)(base), 1, v0);
-  //read
-  resp = canread ? 0 : 2;
-  set_expect_resp(resp);
-  do_read((T*)(base), v0);
-  //set ok response
-  set_expect_resp(0);
-#endif
-}
-
-static void mmio_boundary_test(uint32_t base, uint32_t size){
-    mem_writeable_test((uint8_t*)(base + 0x18/*reg int_clr*/),  0, 0);
-    mem_writeable_test((uint8_t*)(base + size - 0x200),         0, 0);
-    mem_writeable_test((uint8_t*)(base + size - 0x10),          0, 0);
-    mem_writeable_test((uint16_t*)(base + 0x18/*reg int_clr*/), 0, 0);
-    mem_writeable_test((uint16_t*)(base + size - 0x200),        0, 0);
-    mem_writeable_test((uint16_t*)(base + size - 0x10),         0, 0);
-    mem_writeable_test((uint32_t*)(base + 0x18/*reg int_clr*/), 1, 1);
-    mem_writeable_test((uint32_t*)(base + size - 0x200),        0, 1);
-    mem_writeable_test((uint32_t*)(base + size - 0x10),         0, 1);
-    mem_writeable_test((uint64_t*)(base + 0x18/*reg int_clr*/), 0, 1);
-    mem_writeable_test((uint64_t*)(base + size - 0x200),        0, 1);
-    mem_writeable_test((uint64_t*)(base + size - 0x10),         0, 1);
-}
-
-static void mem_boundary_test(uint32_t base, uint32_t size){
-  #ifndef NPU_MEM_ECC
-    mem_writeable_test((uint8_t*)(base),                        1, 1 );
-    mem_writeable_test((uint8_t*)(base + size - 0x200),         1, 1);
-    mem_writeable_test((uint8_t*)(base + size - 0x10),          1, 1);
-    mem_writeable_test((uint16_t*)(base),                       1, 1);
-    mem_writeable_test((uint16_t*)(base + size - 0x200),        1, 1);
-    mem_writeable_test((uint16_t*)(base + size - 0x10),         1, 1);
-    mem_writeable_test((uint32_t*)(base),                       1, 1);
-    mem_writeable_test((uint32_t*)(base + size - 0x200),        1, 1);
-    mem_writeable_test((uint32_t*)(base + size - 0x10),         1, 1);
-  #endif
-    mem_writeable_test((uint64_t*)(base),                       1, 1);
-    mem_writeable_test((uint64_t*)(base + size - 0x200),        1, 1);
-    mem_writeable_test((uint64_t*)(base + size - 0x10),         1, 1);
-}
-
-
 static uint32_t get_am_size() {
     uint32_t sz;
     //TODO: read BCR NPU_BUILD(0x0EC) to return actual mem size
@@ -295,17 +216,6 @@ static uint32_t get_vm_size() {
     return sz;
 }
 
-static uint32_t get_dm_size() {
-    uint32_t sz;
-#ifdef RTL_ARC
-    uint32_t sz0 = _lr(DCCM_BUILD); //bit 11:8
-    sz0 = (sz0 >>8) & 0xf;
-    sz = 1<<(9+sz0); // 1 for 512b
-#else
-    sz = 0x8000; //FIXME : got from headfile, i donot know where it is
-#endif
-    return sz;
-}
 
 static uint32_t get_csm_size() {
     uint32_t sz;
@@ -324,20 +234,13 @@ static uint32_t get_csm_size() {
     sz = NPU_CSM_SIZE;
     return sz;
 }
-static void disable_err_prot_on_dmp() {
-#ifdef RTL_ARC
-    uint32_t dm_prot = (_lr(0xC7/*ERP_BUILD*/)  >> 8) & 0x7;
-    if(dm_prot) {
-        _sr(0x2, 0x3F/*ERP_CTRL*/);
-    }
-#else
-// NULL
-#endif
-}
+
+
+
 template <typename T>
 void mem_w_msk(T* addr, uint32_t wdata, uint32_t wstrb) {
 #ifdef RTL_ARC
-    _Uncached volatile T *target_ptr = addr;
+    volatile T *target_ptr = addr;
     T read_value;
     read_value = *target_ptr;
     *target_ptr = (read_value & ~wstrb) | (wdata & wstrb);  
@@ -352,7 +255,7 @@ void mem_w_msk(T* addr, uint32_t wdata, uint32_t wstrb) {
 template <typename T>
 void mem_w_flip_single(T* addr, uint32_t bit) {
 #ifdef RTL_ARC
-    _Uncached volatile T *target_ptr = addr;
+    volatile T *target_ptr = addr;
     T tmp_data;
     tmp_data  = *target_ptr;
     tmp_data ^= ( 1 << bit);
@@ -369,7 +272,7 @@ void mem_w_flip_single(T* addr, uint32_t bit) {
 template <typename T>
 void mem_w_flip_double(T* addr, uint32_t bit1, uint32_t bit2) {
 #ifdef RTL_ARC
-    _Uncached volatile T *target_ptr = addr;
+    volatile T *target_ptr = addr;
     T tmp_data;
     tmp_data = *target_ptr;
     tmp_data ^= ( 1 << bit1);
@@ -389,7 +292,7 @@ void mem_w_flip_double(T* addr, uint32_t bit1, uint32_t bit2) {
 template <typename T>
 void mem_init_done_pulling(T* addr, uint32_t wstrb) {
 #ifdef RTL_ARC
-    _Uncached volatile T *target_ptr = addr;
+    volatile T *target_ptr = addr;
     int done=0;
     T pull_read_value;
     while(done==0){

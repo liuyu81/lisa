@@ -63,6 +63,9 @@
 #define L1_PERI_SFTY_MMIO_BASE      (LOCAL_PERI_BASE + L1_SFTY_MMIO_OFFSET)
 #define L1_PERI_AM_BASE             (LOCAL_PERI_BASE + L1_AM_OFFSET       )
 #define L1_PERI_VM_BASE             (LOCAL_PERI_BASE + L1_VM_OFFSET       )
+
+#define L1_PLIC_BASE                0x80000000
+
 //End CPU core address map
 //
 //Inter Cluster address map
@@ -109,6 +112,7 @@
 #define LC_L2_PERI_BASE             (LOCAL_CLST0_BASE + 0x400000 * 24)
 #define LC_CLN_AUX_BASE             (LOCAL_CLST0_BASE + 0x400000 * 25) //+0x6400000
 #define LC_CSM_BASE                 (LOCAL_CLST0_BASE + 0x08000000)
+//#define LC_CSM_BASE                 0xD0000000
 
 #define LC_L2_PERI_DM_BASE          (LC_L2_PERI_BASE + L2_DM_OFFSET     )
 #define LC_L2_ARC1_DM_BASE          (LC_L2_PERI_DM_BASE + 0X40000       )
