@@ -115,6 +115,18 @@ SECTIONS {
     ASSERT(_sp <= ORIGIN(RAM) + LENGTH(RAM),
         "Stack overflow, check your code or stack configuration")
 
+    . = __stack_end;
+    . = ALIGN(64);
+    __heap_size = HEAP_SIZE;
+    __heap_size = ALIGN(64);
+
+    __heap_start = .;
+    . += __heap_size;
+    __heap_end = .;
+
+    PROVIDE(__heap_start = __heap_start);
+    PROVIDE(__heap_end = __heap_end);
+
     /DISCARD/ : {
         *(.eh_frame .eh_frame.*)
         *(.dynstr*)

@@ -5,16 +5,40 @@
  * individual file for details.
  */
 
+#include <errno.h>
 #include <unistd.h>
 
 extern "C" {
+
+extern const char __heap_start[];
+extern const char __heap_end[];
+
+int _brk(void *addr);
+void *_sbrk(intptr_t incr);
+}
+
+// Add 4 to prevent address 0 form being recognized as NULL.
+static char *__brk_addr = (char *)(__heap_start + 4);
+
 int _brk(void *addr) {
-  (void)addr;
+  const char *const bptr = static_cast<const char *>(addr);
+  if (bptr > __heap_end || bptr < __heap_start) {
+    errno = ENOMEM;
+    return -1;
+  }
+
+  __brk_addr = static_cast<char *>(addr);
   return 0;
 }
 
-char *_sbrk(intptr_t incr) {
-  (void)incr;
-  return NULL;
-}
+void *_sbrk(intptr_t incr) {
+  char *const old_brk = __brk_addr;
+  char *const new_brk = __brk_addr + incr;
+  if (new_brk > __heap_end || new_brk < __heap_start) {
+    errno = ENOMEM;
+    return (void *)-1;
+  }
+
+  __brk_addr = new_brk;
+  return old_brk;
 }
