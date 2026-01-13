@@ -1,9 +1,9 @@
-macro(lisa_test_executable _target)
+macro(lisa_executable _target)
   add_executable(${_target} ${ARGN})
 
   target_link_libraries(
     ${_target} PRIVATE
-    -Wl,--whole-archive lisa -lc -lm -Wl,--no-whole-archive
+    -Wl,--whole-archive lisa_runtime lisa -lc -lm -Wl,--no-whole-archive
   )
 
   target_link_options(
@@ -11,9 +11,6 @@ macro(lisa_test_executable _target)
     -Wl,-gc-sections
     -nostartfiles
     -specs=nosys.specs
-    # -lc -lm -lstdc++
-
-    -T ${CONFIG_LDSCRIPT}
   )
 endmacro()
 
