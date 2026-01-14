@@ -22,8 +22,8 @@
 #define NPU_CONV_HLAPI_INCLUDED
 
 
-#include "npu_hlapi.hpp"
-#include "npu_conv_types.hpp"
+#include "npx_apis/shared/common/npu_hlapi.hpp"
+#include "npx_apis/npu_conv/common/npu_conv_types.hpp"
 
 
 #define CONV_MAJOR 0x02

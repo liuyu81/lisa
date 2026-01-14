@@ -87,7 +87,7 @@ namespace tensor::v200 {
 ///////////////////////////////////////////////////////////////////////////////////////////////
 template<template<typename> class B=buffer_t>
 class conv_params : public conv_base<B> {
-#include "tensor_conv_conv_priv.hpp"
+#include "npx_apis/npu_conv/common/tensor_api_impl/tensor_conv_conv_priv.hpp"
   public:
   //
   // Constructor
@@ -208,5 +208,5 @@ class conv_params : public conv_base<B> {
 };
 }  // namespace tensor::v200
 // include implementation specific inline functions
-#include "tensor_conv_conv_inline.hpp"
+#include "npx_apis/npu_conv/common/tensor_api_impl/tensor_conv_conv_inline.hpp"
 #endif  // TENSOR_API_TENSOR_CONV_CONV_HPP_

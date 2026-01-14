@@ -24,7 +24,7 @@
 #define NPU_CONV_TYPES_INCLUDED
 
 // include global datatypes
-#include "npu_types.hpp"
+#include "npx_apis/shared/common/npu_types.hpp"
 
 //
 // All identifiers related to the convolution engine go into namepsace npu_conv

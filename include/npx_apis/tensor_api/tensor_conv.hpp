@@ -71,7 +71,7 @@
 // Include implementation specific data structures
 //
 ///////////////////////////////////////////////////////////////////////////////////////////////
-#include "tensor_conv_types.hpp"
+#include "npx_apis/npu_conv/common/tensor_api_impl/tensor_conv_types.hpp"
 
 
 //
@@ -86,7 +86,7 @@ namespace tensor::v200 {
 ///////////////////////////////////////////////////////////////////////////////////////////////
 template<template<typename> class B=buffer_t>
 class conv_base {
-#include "tensor_conv_param_priv.hpp"
+#include "npx_apis/npu_conv/common/tensor_api_impl/tensor_conv_param_priv.hpp"
   public:
   friend class conv_rt;
   //
@@ -119,7 +119,7 @@ class conv_base {
 ///////////////////////////////////////////////////////////////////////////////////////////////
 class conv_rt {
   friend class conv_rt_list;
-#include "tensor_conv_rt_priv.hpp"
+#include "npx_apis/npu_conv/common/tensor_api_impl/tensor_conv_rt_priv.hpp"
   public:
   //
   // Constructor
@@ -274,14 +274,14 @@ class conv_rt_list {
   // execute the list of descriptors
   void execute();
   // include implementation specific private members
-#include "tensor_conv_rt_list_priv.hpp"
+#include "npx_apis/npu_conv/common/tensor_api_impl/tensor_conv_rt_list_priv.hpp"
 };
 }  // namespace tensor::v200
 
-#include "tensor_conv_inline.hpp"
+#include "npx_apis/npu_conv/common/tensor_api_impl/tensor_conv_inline.hpp"
 
 // include derived classes
-#include "tensor_conv_conv.hpp"
-#include "tensor_conv_fc.hpp"
-#include "tensor_conv_matmat.hpp"
+#include "npx_apis/tensor_api/tensor_conv_conv.hpp"
+#include "npx_apis/tensor_api/tensor_conv_fc.hpp"
+#include "npx_apis/tensor_api/tensor_conv_matmat.hpp"
 #endif  // TENSOR_API_TENSOR_CONV_HPP_

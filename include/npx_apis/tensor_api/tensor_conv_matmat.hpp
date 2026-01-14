@@ -86,7 +86,7 @@ namespace tensor::v200 {
 // C[v][no] = A[v][ni] * tranpose(B[no][ni])
 template<template<typename> class B=buffer_t>
 class matmat_params : public conv_base<B> {
-#include "tensor_conv_matmat_priv.hpp"
+#include "npx_apis/npu_conv/common/tensor_api_impl/tensor_conv_matmat_priv.hpp"
   public:
   //
   // Constructors
@@ -183,5 +183,5 @@ class matmat_params : public conv_base<B> {
 };
 }  // namespace tensor::v200
 // include implementation specific inline functions
-#include "tensor_conv_matmat_inline.hpp"
+#include "npx_apis/npu_conv/common/tensor_api_impl/tensor_conv_matmat_inline.hpp"
 #endif  // TENSOR_API_TENSOR_CONV_MATMAT_HPP_
