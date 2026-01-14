@@ -52,7 +52,7 @@ pipeline {
       steps{
         script { update_status(env.STAGE_NAME, 'running') }
         sh """
-            mkdir -p build && cd build && cmake .. && make hello_world
+            mkdir -p build && cd build && cmake .. && make
         """
       }
     } // build

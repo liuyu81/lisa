@@ -3,7 +3,7 @@ import yaml
 import os
 
 # 配置基地址
-XM_BASE = 0x20000
+XM_BASE = 0x10000000
 VM_BASE = 0xf0200000
 AM_BASE = 0xf0100000
 DM_BASE = 0x70000000

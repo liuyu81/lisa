@@ -1,7 +1,7 @@
 #define ONEMB (1024 * 1024)
 
 #ifdef RTL_ARC
-  uint64_t xm_base = (uint64_t)0x20000;
+  uint64_t xm_base = (uint64_t)0x10000000;
 #else
   uint64_t xm_base = reinterpret_cast<uint64_t>(aligned_alloc(ONEMB, ONEMB));
 #endif
