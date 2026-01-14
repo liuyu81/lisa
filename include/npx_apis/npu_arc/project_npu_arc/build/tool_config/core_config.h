@@ -1,3 +1,4 @@
+#pragma once
 #ifndef core_config_h
 #define core_config_h
     /* coverity[misra_c_2012_rule_21_1_violation] */

@@ -1,3 +1,4 @@
+#pragma once
 #include "tensor_dma.hpp"
 
 using namespace tensor::v200;

@@ -1,3 +1,4 @@
+#pragma once
 /*************************************************************************/
 /**                                                                     **/
 /** Copyright (C) 2021-2023 Synopsys, Inc.                              **/
@@ -18,9 +19,6 @@
  * File defining singleton tensor API configuration object
  *
  */
-
-#ifndef TENSOR_API_HW_CONFIG_HPP_
-#define TENSOR_API_HW_CONFIG_HPP_
 
 #include <cstdint>
 #include <iostream>
@@ -162,4 +160,15 @@ class hw_config_t {
 };
 
 }
-#endif  // TENSOR_API_HW_CONFIG_HPP_
+
+namespace tensor::v200 {
+hw_config_t* hw_config_t::ptr = nullptr;
+
+
+hw_config_t& hw_config_t::get_inst() {
+  if (ptr == nullptr) {
+    ptr = new hw_config_t();
+  }
+  return *ptr;
+}
+}

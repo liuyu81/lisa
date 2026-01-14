@@ -1,3 +1,4 @@
+#pragma once
 #ifdef SYSTEMC
 #include "npu_act_hl_top.hpp"
 using namespace npu_act;

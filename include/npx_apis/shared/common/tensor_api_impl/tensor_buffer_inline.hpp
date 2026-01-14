@@ -1,3 +1,4 @@
+#pragma once
 /*************************************************************************/
 /**                                                                     **/
 /** Copyright (C) 2021-2023 Synopsys, Inc.                              **/
@@ -19,8 +20,6 @@
  *
  */
 
-#ifndef SHARED_COMMON_TENSOR_API_IMPL_TENSOR_BUFFER_INLINE_HPP_
-#define SHARED_COMMON_TENSOR_API_IMPL_TENSOR_BUFFER_INLINE_HPP_
 #include <cassert>
 
 namespace tensor::v200 {
@@ -248,5 +247,3 @@ namespace tensor::v200 {
   #endif
 
 }  // namespace tensor::v200
-
-#endif  // SHARED_COMMON_TENSOR_API_IMPL_TENSOR_BUFFER_INLINE_HPP_

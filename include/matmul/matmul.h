@@ -1,3 +1,4 @@
+#pragma once
 #include <atomic>
 #include <cstdint>
 #include <fstream>
@@ -12,20 +13,10 @@
 #include "npx_apis/tensor_api/tensor_conv.hpp"
 #include "npx_apis/utils/cln_map.hpp"
 #include "npx_apis/utils/npu_mem_map_define.hpp"
+#include "npx_apis/utils/mem_bases.hpp"
 
 using namespace tensor::v200;
 using namespace npu;
-
-template <typename T> int check(T a, T b) {
-  // TODO fix relu's float accuracy
-  if (abs(a - b) > 1) {
-    printf("ERROR %d!=%d\n", (int)a, (int)b);
-    return -1;
-  }
-  return 0;
-}
-
-
 
 ixpix_t ixpix_from_array(int8_t *data) {
   ixpix_t val;
@@ -247,11 +238,27 @@ void load_weights(uint64_t vm_addr, conv_params_impl_shapes shps, int8_t *coef_t
     } while (cft.next());
 }
 
-void runtime(conv_rt * cv) {
+class MatMul : public Conv2d {
+public:
+  /*
+  M: 图像的高度H
+  K: 输入通道数Cin
+  N: 输出通道数Cout
+  batch和输入w都是1，卷积核1x1，输出w = 1，输出h = M
+  */
+  MatMul(aoffset_t M, aoffset_t N, aoffset_t K): 
+    Conv2d(K, N, {1, M}, N, 1, 1, 0) {}
+};
+
+
+void matmul(int M, int K, int N, uint64_t left_mat_vm_addr, uint64_t right_mat_vm_addr, uint64_t pad_vm_addr, uint64_t output_am_addr) {
+  MatMul matmul_inst(M, K, N);
+  conv_rt cv = matmul_inst.gen_hlapi(left_mat_vm_addr, right_mat_vm_addr, pad_vm_addr, output_am_addr);
+  
   npu::ctrl_dma_regs<npu_conv::conv_hlapi_t> &rgs(
       *reinterpret_cast<npu::ctrl_dma_regs<npu_conv::conv_hlapi_t> *>(get_mmio_base_conv()));
   // copy hlapi to dccm
-  memcpy((void *)dm_base, cv, sizeof(conv_rt));
+  memcpy((void *)dm_base, &cv, sizeof(conv_rt));
   // use rt in dccm to trigger
   conv_rt * cv_dm = reinterpret_cast<conv_rt*>(dm_base);
   mmio_write(&rgs.int_enable, (uint32_t)0xffffffffU);
@@ -263,9 +270,3 @@ void runtime(conv_rt * cv) {
   mmio_write(&rgs.int_clear, (uint32_t)0xffffffffU);
   plic_clear(InterruptIDs::CONV);
 }
-
-class MatMul : public Conv2d {
-public:
-  MatMul(aoffset_t ni, aoffset_t no, shape<2> num_output)
-      : Conv2d(ni, no, num_output, 1, 1, 1, 0) {}
-};

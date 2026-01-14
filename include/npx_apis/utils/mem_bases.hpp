@@ -1,3 +1,4 @@
+#pragma once
 #define ONEMB (1024 * 1024)
 
 #ifdef RTL_ARC

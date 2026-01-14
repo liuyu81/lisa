@@ -1,3 +1,4 @@
+#pragma once
 #ifndef PLIC_UTILS
 #define PLIC_UTILS
 #include "npu_mem_map_define.hpp"

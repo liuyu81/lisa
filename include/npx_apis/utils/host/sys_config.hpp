@@ -1,3 +1,4 @@
+#pragma once
 #ifndef SYS_CONFIG_UTILS
 #define SYS_CONFIG_UTILS
 

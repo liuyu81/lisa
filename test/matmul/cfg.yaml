@@ -1,0 +1,14 @@
+inputs:
+  - at: vm
+    addr_offset: 0x0
+    size: 0x20
+    file: left_mat.bin
+  - at: vm
+    addr_offset: 0x20
+    size: 0x400
+    file: right_mat.bin
+outputs:
+  - at: am
+    addr_offset: 0x0
+    size: 0x40
+    file: output.bin

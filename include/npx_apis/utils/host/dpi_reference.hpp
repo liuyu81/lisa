@@ -1,3 +1,4 @@
+#pragma once
 #ifndef HOST_DPI_REFERENCE
 #define HOST_DPI_REFERENCE
 

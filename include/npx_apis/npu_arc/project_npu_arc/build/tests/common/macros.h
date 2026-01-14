@@ -1,3 +1,4 @@
+#pragma once
 #ifndef MACROS_H // {
 #define MACROS_H 1
 // *SYNOPSYS CONFIDENTIAL*

@@ -1,3 +1,4 @@
+#pragma once
 /*************************************************************************/
 /**                                                                     **/
 /** Copyright (C) 2021-2023 Synopsys, Inc.                              **/
@@ -19,8 +20,6 @@
  *
  */
 
-#ifndef TENSOR_BUFFER_INCLUDED
-#define TENSOR_BUFFER_INCLUDED
 
 namespace tensor::v200 {
   template<typename T> class buffer_t {
@@ -85,4 +84,3 @@ namespace tensor::v200 {
 // Include implementation specific datatypes
 //
 #include "npx_apis/shared/common/tensor_api_impl/tensor_buffer_inline.hpp"
-#endif

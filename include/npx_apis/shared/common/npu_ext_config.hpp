@@ -1,3 +1,4 @@
+#pragma once
 
 #ifndef NPU_EXT_CONFIG_HPP_INCLUDED
 #define NPU_EXT_CONFIG_HPP_INCLUDED

@@ -1,3 +1,4 @@
+#pragma once
 #ifndef HOST_UTILS
 #define HOST_UTILS
  #define DBG_MEM_WRITE  0

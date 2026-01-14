@@ -1,3 +1,4 @@
+#pragma once
 #ifndef MEM_MAP_DEFINES
 #define MEM_MAP_DEFINES
 

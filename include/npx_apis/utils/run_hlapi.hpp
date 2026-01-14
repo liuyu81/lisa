@@ -1,3 +1,4 @@
+#pragma once
 void run_dma_hlapi(dma_rt* rt, void* mmio_base) {
     dma_rt_impl_spec* rtp = reinterpret_cast<dma_rt_impl_spec*>(0x200000);
 

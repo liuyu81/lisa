@@ -1,3 +1,4 @@
+#pragma once
 #include <iostream>
 #include <string.h>
 #include "npx_apis/tensor_api/tensor_dma.hpp"
@@ -10,6 +11,7 @@ using namespace npu_dma;
 #include "npx_apis/utils/cln_map.hpp"
 #include "npx_apis/utils/npu_mem_utils.hpp"
 #include "npx_apis/utils/npu_mem_map_define.hpp"
+#include "npx_apis/utils/mem_bases.hpp"
 
 
 class IDMA {
