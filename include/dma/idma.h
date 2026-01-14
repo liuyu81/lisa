@@ -74,31 +74,17 @@ void tensor_copy(shape<4> xm_fshp, shape<4> xm_cshp, shape<4> xm_pos, uint64_t s
     
     // create idma object
     IDMA* idma_inst = new IDMA(xm_fshp, xm_cshp, xm_pos, src_addr,
-                               vm_fshp, vm_cshp, vm_pos, dst_addr);
-    printf("idma object created\n");
-    fflush(stdout);
+        vm_fshp, vm_cshp, vm_pos, dst_addr);
 
     // generate hlapi
     dma_params_impl_main dma_hlapi = idma_inst->gen_hlapi();
-    printf("HLAPI generated\n");
-    fflush(stdout);
 
     // run hlapi
-    printf("runtime: creating alloc\n"); fflush(stdout);
     mem_alloc_t* dmalloc = new mem_alloc_t((uint64_t)get_fast_dccm_base(), 0x10000);
-    printf("dmalloc ptr: %p\n", dmalloc); fflush(stdout);
-    
-    printf("runtime: creating rt\n"); fflush(stdout);
     dma_rt& rt(*create(*dmalloc, dma_hlapi));
-    
-    printf("runtime: running hlapi\n"); fflush(stdout);
     run_dma_hlapi(&rt, get_mmio_base_idma());
-    printf("HLAPI executed\n");
     ctrl_dma_regs<dma_hlapi_t>& regs(*reinterpret_cast<npu::ctrl_dma_regs<npu_dma::dma_hlapi_t>*>(get_mmio_base_idma()));
     wait_for(InterruptIDs::IDMA);
     mmio_write(&regs.int_clear, (uint32_t)0xffffffffU);
     plic_clear(InterruptIDs::IDMA);
-
-    // clean
-    // delete idma_inst;
 }

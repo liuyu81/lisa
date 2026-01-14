@@ -1,10 +1,10 @@
 inputs:
   - at: xm
     addr_offset: 0x0
-    size: 0x80
-    file: xmImg.mhex
+    size: 0x1000
+    file: input_tensor.bin
 outputs:
   - at: vm
     addr_offset: 0x0
     size: 0x80
-    file: output_vmImg.mhex
+    file: output.bin
