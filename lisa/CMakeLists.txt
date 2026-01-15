@@ -5,6 +5,7 @@ target_include_directories(lisa PUBLIC ${LISA_ROOT_DIR}/include/npx_apis/npu_act
 target_include_directories(lisa PUBLIC ${LISA_ROOT_DIR}/include/npx_apis/npu_act/common)
 target_include_directories(lisa PUBLIC ${LISA_ROOT_DIR}/include/npx_apis/shared/common)
 target_include_directories(lisa PUBLIC ${LISA_ROOT_DIR}/include/npx_apis/tensor_api)
+
 set_target_properties(
   lisa PROPERTIES
   INTERFACE_LINK_OPTIONS "-T${CMAKE_CURRENT_SOURCE_DIR}/lds/lisa_kernel.ld"

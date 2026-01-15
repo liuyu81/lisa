@@ -24,3 +24,4 @@ add_subdirectory(add)
 add_subdirectory(lut)
 add_subdirectory(gelu)
 add_subdirectory(sigmoid)
+
