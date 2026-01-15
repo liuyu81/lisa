@@ -12,73 +12,105 @@
 #include "npx_apis/utils/plic_utils.hpp"
 
 namespace tensor::v200 {
-// input and output tensor shape from high to low [dep][h][w][grp][chn]
-typedef tensor_t<ixpix_t, 5, buffer_t> tensor_gtoa_t;
-
-act_hlapi_t gtoa_binary_op_base(act_dtype_t in0tp, act_dtype_t in1tp,
-                                act_dtype_t outtp, tensor_gtoa_t in0,
-                                tensor_gtoa_t in1, tensor_gtoa_t out,
-                                act_bin_op_t opi, bool sati) {
+gtoa_rt gtoa_binary_op(shape<4> ishape, act_dtype_t in0tp, act_dtype_t in1tp,
+                       act_dtype_t outtp, act_bin_op_t opi, bool sati,
+                       uint32_t in0_ptr, uint32_t in1_ptr, uint32_t out_ptr,
+                       int32_t id, uint32_t ctrl) {
   // parameters to run-time
   gtoa_act_params_impl_shapes shps; // buffer shapes
   gtoa_params_impl_main rtpars;     // main parameters
 
+  impl_spec_container_t<xbuffer_t> i0buf_xb;
   impl_spec_container_t<buffer_t> i0buf;
+  impl_spec_container_t<xbuffer_t> i1buf_xb;
   impl_spec_container_t<buffer_t> i1buf;
+  impl_spec_container_t<xbuffer_t> outbuf_xb;
   impl_spec_container_t<buffer_t> outbuf;
+  impl_spec_container_t<buffer_t> *i0buf_csm;
+  impl_spec_container_t<buffer_t> *i1buf_csm;
+  impl_spec_container_t<buffer_t> *outbuf_csm;
 
-  shape<5> shp_in = in0.get_shape();
-  bool i0dbl =
-      (in0tp == dtype_int16) || (in0tp == dtype_fp16) || (in0tp == dtype_bf16);
-  int chn = shp_in[0] * 16 / (i0dbl ? 2 : 1);
+  mem_alloc_t *xmalloc;
+  mem_alloc_t *in0_vmalloc;
+  mem_alloc_t *in1_vmalloc;
+  mem_alloc_t *out_vmalloc;
 
-  gtoa_binary_mm_params<buffer_t> bin_pars(
-      chn, {shp_in[2], shp_in[3], shp_in[4]}, in0tp, in1tp, outtp, opi, sati);
+#ifdef RTL_ARC
+  uint64_t vm_base = (uint64_t)get_slice_vm_base();
+  uint64_t xm_base = (uint64_t)0x1000000;
+#else
+  uint64_t vm_base = reinterpret_cast<uint64_t>(aligned_alloc(ONEMB, ONEMB));
+  uint64_t xm_base = reinterpret_cast<uint64_t>(aligned_alloc(ONEMB, ONEMB));
+#endif
+
+  xmalloc = new mem_alloc_t(xm_base, 0x1000000);
+  in0_vmalloc = new mem_alloc_t(vm_base + in0_ptr, 0x100000);
+  in1_vmalloc = new mem_alloc_t(vm_base + in1_ptr, 0x100000);
+  out_vmalloc = new mem_alloc_t(vm_base + out_ptr, 0x100000);
+
+  gtoa_binary_mm_params<xbuffer_t> bin_pars(
+      ishape[1], {ishape[3], ishape[2], 1}, in0tp, in1tp, outtp, opi, sati);
 
   bin_pars.set_binary_params();
   bin_pars.get_shapes(shps);
 
-  assert(shps.ishape == in0.get_shape());
-  assert(shps.i1shape == in1.get_shape());
-  assert(shps.oshape == out.get_shape());
-
-  i0buf = impl_spec_container_t<buffer_t>(in0);
-  i1buf = impl_spec_container_t<buffer_t>(in1);
-  outbuf = impl_spec_container_t<buffer_t>(out);
+  i0buf_xb = impl_spec_container_t<xbuffer_t>(*xmalloc, shps.ishape);
+  i0buf = impl_spec_container_t<buffer_t>(*in0_vmalloc, shps.ishape);
+  i1buf_xb = impl_spec_container_t<xbuffer_t>(*xmalloc, shps.i1shape);
+  i1buf = impl_spec_container_t<buffer_t>(*in1_vmalloc, shps.i1shape);
+  outbuf_xb = impl_spec_container_t<xbuffer_t>(*xmalloc, shps.oshape);
+  outbuf = impl_spec_container_t<buffer_t>(*out_vmalloc, shps.oshape);
 
   printf("shps.ishape: [%d, %d, %d, %d, %d]\n", shps.ishape[0], shps.ishape[1],
          shps.ishape[2], shps.ishape[3], shps.ishape[4]);
   printf("shps.oshape: [%d, %d, %d, %d, %d]\n", shps.oshape[0], shps.oshape[1],
          shps.oshape[2], shps.oshape[3], shps.oshape[4]);
 
-  bin_pars.init_l1_input0(i0buf);
-  bin_pars.init_l1_input1(i1buf);
-  bin_pars.init_l1_output(outbuf);
+  bin_pars.init_l1_input0(i0buf_xb);
+  bin_pars.init_l1_input1(i1buf_xb);
+  bin_pars.init_l1_output(outbuf_xb);
+  copy(i0buf, i0buf_xb);
+  copy(i1buf, i1buf_xb);
+  copy(outbuf, outbuf_xb);
   bin_pars.get_rt_params(rtpars);
-  return rtpars;
+
+  xmalloc->alloc(i0buf_csm);
+  xmalloc->alloc(i1buf_csm);
+  xmalloc->alloc(outbuf_csm);
+
+  mem_write(i0buf_csm, i0buf);
+  mem_write(i1buf_csm, i1buf);
+  mem_write(outbuf_csm, outbuf);
+
+  gtoa_rt bin_rt(rtpars);
+  gtoa_rt_impl_spec *brt;
+  xmalloc->alloc(brt);
+
+  npu::ctrl_dma_regs<npu_act::act_hlapi_t> &args(
+      *reinterpret_cast<npu::ctrl_dma_regs<npu_act::act_hlapi_t> *>(
+          get_mmio_base_act()));
+
+  mem_write(&brt->id, trace_id_t(id));
+  mem_write(&brt->ctrl, ctrl);
+  mem_write(&brt->mmio, &args);
+
+  bin_rt.set_impl_params(*brt);
+  bin_rt.set_input0(*i0buf_csm);
+  bin_rt.set_input1(*i1buf_csm);
+  bin_rt.set_output(*outbuf_csm);
+
+  return bin_rt;
 }
 
 // TODO move to common hlapi runner file
-int run_hlapi(const act_hlapi_t &hlapi, int32_t id, uint32_t ctrl,
-              uint32_t expected_cycles = 0) {
+int run_hlapi(const gtoa_rt &rt, uint32_t expected_cycles = 0) {
   mem_alloc_t *dmalloc =
       new mem_alloc_t((uint64_t)get_fast_dccm_base(), 0x10000);
 
   // copy to dm
   gtoa_rt *dm_rt;
   dmalloc->alloc(dm_rt);
-  mem_write(&dm_rt->hlapi, hlapi);
-
-  gtoa_rt_impl_spec brt;
-
-  npu::ctrl_dma_regs<npu_act::act_hlapi_t> &args(
-      *reinterpret_cast<npu::ctrl_dma_regs<npu_act::act_hlapi_t> *>(
-          get_mmio_base_act()));
-
-  mem_write(&brt.id, trace_id_t(id));
-  mem_write(&brt.ctrl, ctrl);
-  mem_write(&brt.mmio, &args);
-  dm_rt->set_impl_params(brt);
+  mem_write(dm_rt, rt);
 
   // enable interrupts
   mmio_write(&dm_rt->mmio->int_enable, (uint32_t)0xffffffff);
@@ -109,47 +141,53 @@ int run_hlapi(const act_hlapi_t &hlapi, int32_t id, uint32_t ctrl,
   return ret;
 }
 
-template <typename T>
-act_hlapi_t gtoa_binary_op(tensor_gtoa_t in0, tensor_gtoa_t in1,
-                           tensor_gtoa_t out, act_bin_op_t opi,
-                           bool sati); // undefined
-
-template <>
-act_hlapi_t gtoa_binary_op<fp_e5m10_t>(tensor_gtoa_t in0, tensor_gtoa_t in1,
-                                       tensor_gtoa_t out, act_bin_op_t opi,
-                                       bool sati) {
-  return gtoa_binary_op_base(dtype_fp16, dtype_fp16, dtype_fp16, in0, in1, out,
-                             opi, sati);
-}
-template <>
-act_hlapi_t gtoa_binary_op<int8_t>(tensor_gtoa_t in0, tensor_gtoa_t in1,
-                                   tensor_gtoa_t out, act_bin_op_t opi,
-                                   bool sati) {
-  return gtoa_binary_op_base(dtype_int8, dtype_int8, dtype_int8, in0, in1, out,
-                             opi, sati);
+int tensor_add_fp16(shape<4> ishape, uint32_t in0_ptr, uint32_t in1_ptr,
+                    uint32_t out_ptr, int32_t id = 0, uint32_t ctrl = (1 << 16),
+                    int expected_cycles = 0) {
+  auto rt = gtoa_binary_op(ishape, dtype_fp16, dtype_fp16, dtype_fp16, op_fadd,
+                           false, in0_ptr, in1_ptr, out_ptr, id, ctrl);
+  int ret = run_hlapi(rt, expected_cycles);
+  return ret;
 }
 
-template <typename T>
-int tensor_binary_op(tensor_t<ixpix_t, 5, buffer_t> tens_in1,
-                     tensor_t<ixpix_t, 5, buffer_t> tens_in2,
-                     tensor_t<ixpix_t, 5, buffer_t> tens_out, act_bin_op_t opi,
-                     bool sati, int32_t id, uint32_t ctrl) {
-  auto rt = gtoa_binary_op<T>(tens_in1, tens_in2, tens_out, opi, sati);
-  int ret = run_hlapi(rt, id, ctrl, 0);
+int tensor_add_fp16(tensor_t<fp_e5m10_t, 4, xbuffer_t> tens_in1,
+                    tensor_t<fp_e5m10_t, 4, xbuffer_t> tens_in2,
+                    tensor_t<fp_e5m10_t, 4, xbuffer_t> tens_out) {
+#ifdef RTL_ARC
+  uint64_t vm_base = (uint64_t)get_slice_vm_base();
+#else
+  uint64_t vm_base = reinterpret_cast<uint64_t>(aligned_alloc(ONEMB, ONEMB));
+#endif
+
+  mem_alloc_t *vm = new mem_alloc_t(vm_base, 0x1000000);
+
+  auto shp_in = tens_in1.get_shape();
+  auto shp_out = tens_out.get_shape();
+
+  const uint32_t in1_ptr = 0;
+  const uint32_t in2_ptr = get_shape_size(shp_in) * sizeof(fp_e5m10_t);
+  const uint32_t out_ptr = get_shape_size(shp_in) * sizeof(fp_e5m10_t) * 2;
+
+  buffer_t<fp_e5m10_t> buf_dev_in1;
+  buffer_t<fp_e5m10_t> buf_dev_in2;
+  vm->alloc(buf_dev_in1, in1_ptr, get_shape_size(shp_in) * sizeof(fp_e5m10_t));
+  vm->alloc(buf_dev_in2, in2_ptr, get_shape_size(shp_in) * sizeof(fp_e5m10_t));
+
+  buffer_t<fp_e5m10_t> buf_dev_out;
+  vm->alloc(buf_dev_out, out_ptr, get_shape_size(shp_out) * sizeof(fp_e5m10_t));
+
+  // copy to device
+  tens_in1.get_buffer().deep_copy(buf_dev_in1);
+  tens_in2.get_buffer().deep_copy(buf_dev_in2);
+
+  // run tensor add
+  int ret = tensor_add_fp16(shp_in, in1_ptr, in2_ptr, out_ptr);
+
+  // copy to host
+  auto buf_out = tens_out.get_buffer();
+  buf_dev_out.deep_copy(buf_out);
   return ret;
 }
 
 } // namespace tensor::v200
-
-namespace lisa {
-using namespace tensor::v200;
-template <typename T>
-int add(tensor_t<ixpix_t, 5, buffer_t> tens_in1,
-        tensor_t<ixpix_t, 5, buffer_t> tens_in2,
-        tensor_t<ixpix_t, 5, buffer_t> tens_out) {
-  int ret = tensor_binary_op<T>(tens_in1, tens_in2, tens_out, op_fadd, true, 0,
-                                1 << 16);
-  return ret;
-}
-} // namespace lisa
 #endif
