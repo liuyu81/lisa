@@ -39,7 +39,7 @@ static inline bool is_any_interrupt_pending() {
   return pending>0;
 }
 
-static inline int wait_for(uint32_t id, uint32_t max_times) {
+int wait_for(uint32_t id, uint32_t max_times) {
   while (max_times--) {
     if (is_interrupt_pending(id)) {
       return 0;
@@ -48,7 +48,7 @@ static inline int wait_for(uint32_t id, uint32_t max_times) {
   return -1;
 }
 
-static inline int wait_for(InterruptIDs id, uint32_t max_times = 0xffff) {
+int wait_for(InterruptIDs id, uint32_t max_times = 0xffff) {
   return wait_for(uint32_t(id), max_times);
 }
 
