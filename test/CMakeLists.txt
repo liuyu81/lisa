@@ -18,3 +18,4 @@ enable_testing()
 
 add_subdirectory(hello_world)
 add_subdirectory(idma)
+add_subdirectory(add)

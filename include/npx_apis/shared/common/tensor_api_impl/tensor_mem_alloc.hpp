@@ -53,6 +53,14 @@ namespace tensor::v200 {
       assert (sp <= aperture);
       p = B<T>(ptr, n);
     }
+  
+    // allocate an array elements in the defaut/modelled memory by providing sp
+    template<typename T, template<typename> class B=buffer_t> inline void alloc(B<T>& p, uint64_t sp, size_t n) {
+      T* ptr = reinterpret_cast<T*>(base_addr+sp);
+      sp += alignment*((n*sizeof(T)+alignment-1)/alignment);
+      assert (sp <= aperture);
+      p = B<T>(ptr, n);
+    }
 
     // increase running pointer until it aligns to given boundary in bytes
     inline void align(uint16_t b) {

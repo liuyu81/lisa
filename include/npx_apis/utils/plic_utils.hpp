@@ -38,15 +38,17 @@ bool is_any_interrupt_pending() {
   return pending>0;
 }
 
-void wait_for(uint32_t id) {
-  while(true){    
-    if( is_interrupt_pending(id)) {
-      break;
+int wait_for(uint32_t id, uint32_t max_times) {
+  while (max_times--) {
+    if (is_interrupt_pending(id)) {
+      return 0;
     }
   }
+  return -1;
 }
-void wait_for(InterruptIDs id) {
-  wait_for(uint32_t(id));
+
+int wait_for(InterruptIDs id, uint32_t max_times = 0xffff) {
+  return wait_for(uint32_t(id), max_times);
 }
 
 void plic_clear(uint8_t id) {

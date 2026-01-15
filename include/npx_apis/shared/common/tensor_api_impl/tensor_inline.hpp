@@ -411,13 +411,33 @@ inline void deep_copy_tensor(tensor_t<T, R, BD>&         d  // NOLINT [runtime/r
   d.dims = s.dims;
   d.offs = s.offs;
 }
+
+template<typename T, size_t R, template<typename> class BD, template<typename> class BS>
+inline void copy_tensor(tensor_t<T, R, BD>&         d  // NOLINT [runtime/references]
+                             , const tensor_t<T, R, BS>& s) {
+  d.ptr = d.buf.get_base();
+  d.dims = s.dims;
+  d.offs = s.offs;
+}
+
 inline void deep_copy(acc_buf_impl_t<buffer_t>& d  // NOLINT [runtime/references]
                       , const acc_buf_impl_t<xbuffer_t>& s) {
   deep_copy_tensor(d.data, s.data);
 }
+
+inline void copy(acc_buf_impl_t<buffer_t>& d  // NOLINT [runtime/references]
+                      , const acc_buf_impl_t<xbuffer_t>& s) {
+  copy_tensor(d.data, s.data);
+}
+
 inline void deep_copy(impl_spec_container_t<buffer_t>& d  // NOLINT [runtime/references]
                       , const impl_spec_container_t<xbuffer_t>& s) {
   deep_copy_tensor(d.data, s.data);
+}
+
+inline void copy(impl_spec_container_t<buffer_t>& d  // NOLINT [runtime/references]
+                      , const impl_spec_container_t<xbuffer_t>& s) {
+  copy_tensor(d.data, s.data);
 }
 
 //
