@@ -141,18 +141,10 @@ int run_hlapi(const gtoa_rt &rt, uint32_t expected_cycles = 0) {
   return ret;
 }
 
-int tensor_add_fp16(shape<4> ishape, uint32_t in0_ptr, uint32_t in1_ptr,
-                    uint32_t out_ptr, int32_t id = 0, uint32_t ctrl = (1 << 16),
-                    int expected_cycles = 0) {
-  auto rt = gtoa_binary_op(ishape, dtype_fp16, dtype_fp16, dtype_fp16, op_fadd,
-                           false, in0_ptr, in1_ptr, out_ptr, id, ctrl);
-  int ret = run_hlapi(rt, expected_cycles);
-  return ret;
-}
-
-int tensor_add_fp16(tensor_t<fp_e5m10_t, 4, xbuffer_t> tens_in1,
-                    tensor_t<fp_e5m10_t, 4, xbuffer_t> tens_in2,
-                    tensor_t<fp_e5m10_t, 4, xbuffer_t> tens_out) {
+template <typename T>
+int tensor_binary_op(tensor_t<T, 4, xbuffer_t> tens_in1,
+                     tensor_t<T, 4, xbuffer_t> tens_in2,
+                     tensor_t<T, 4, xbuffer_t> tens_out) {
 #ifdef RTL_ARC
   uint64_t vm_base = (uint64_t)get_slice_vm_base();
 #else
@@ -165,23 +157,26 @@ int tensor_add_fp16(tensor_t<fp_e5m10_t, 4, xbuffer_t> tens_in1,
   auto shp_out = tens_out.get_shape();
 
   const uint32_t in1_ptr = 0;
-  const uint32_t in2_ptr = get_shape_size(shp_in) * sizeof(fp_e5m10_t);
-  const uint32_t out_ptr = get_shape_size(shp_in) * sizeof(fp_e5m10_t) * 2;
+  const uint32_t in2_ptr = get_shape_size(shp_in) * sizeof(T);
+  const uint32_t out_ptr = get_shape_size(shp_in) * sizeof(T) * 2;
 
-  buffer_t<fp_e5m10_t> buf_dev_in1;
-  buffer_t<fp_e5m10_t> buf_dev_in2;
-  vm->alloc(buf_dev_in1, in1_ptr, get_shape_size(shp_in) * sizeof(fp_e5m10_t));
-  vm->alloc(buf_dev_in2, in2_ptr, get_shape_size(shp_in) * sizeof(fp_e5m10_t));
+  buffer_t<T> buf_dev_in1;
+  buffer_t<T> buf_dev_in2;
+  vm->alloc(buf_dev_in1, in1_ptr, get_shape_size(shp_in) * sizeof(T));
+  vm->alloc(buf_dev_in2, in2_ptr, get_shape_size(shp_in) * sizeof(T));
 
-  buffer_t<fp_e5m10_t> buf_dev_out;
-  vm->alloc(buf_dev_out, out_ptr, get_shape_size(shp_out) * sizeof(fp_e5m10_t));
+  buffer_t<T> buf_dev_out;
+  vm->alloc(buf_dev_out, out_ptr, get_shape_size(shp_out) * sizeof(T));
 
   // copy to device
   tens_in1.get_buffer().deep_copy(buf_dev_in1);
   tens_in2.get_buffer().deep_copy(buf_dev_in2);
 
   // run tensor add
-  int ret = tensor_add_fp16(shp_in, in1_ptr, in2_ptr, out_ptr);
+  // TODO make gtoa_binary_op support template type
+  auto rt = gtoa_binary_op(shp_in, dtype_fp16, dtype_fp16, dtype_fp16, op_fadd,
+                           true, in1_ptr, in2_ptr, out_ptr, 0, 1 << 16);
+  int ret = run_hlapi(rt, 0);
 
   // copy to host
   auto buf_out = tens_out.get_buffer();
@@ -190,4 +185,31 @@ int tensor_add_fp16(tensor_t<fp_e5m10_t, 4, xbuffer_t> tens_in1,
 }
 
 } // namespace tensor::v200
+
+namespace lisa {
+using namespace tensor::v200;
+typename tensor::v200::fp_e5m10_t fp16_t;
+
+template <typename T> int add(T *in1, T *in2, T *out, size_t N) {
+  const int batch = 1;
+  const int channel = N / 8;
+  const int height = 1;
+  const int width = 8;
+
+  // BCHW input shape
+  const shape<4> shp_in{batch, channel, height, width};
+  const shape<4> shp_out{batch, channel, height, width};
+
+  xbuffer_t<T> buf_in1(in1, get_shape_size(shp_in) * sizeof(T));
+  xbuffer_t<T> buf_in2(in2, get_shape_size(shp_in) * sizeof(T));
+
+  tensor_t<T, 4, xbuffer_t> tens_in1(buf_in1, shp_in);
+  tensor_t<T, 4, xbuffer_t> tens_in2(buf_in2, shp_in);
+  xbuffer_t<T> buf_out(out, get_shape_size(shp_out) * sizeof(T));
+  tensor_t<T, 4, xbuffer_t> tens_out(buf_out, shp_out);
+
+  int ret = tensor_binary_op(tens_in1, tens_in2, tens_out);
+  return ret;
+}
+} // namespace lisa
 #endif

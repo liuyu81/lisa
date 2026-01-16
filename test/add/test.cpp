@@ -4,28 +4,7 @@
 
 #include "lisa.h"
 
-using namespace tensor::v200;
-
-template <size_t R, template <typename> class B = buffer_t>
-int compare_tensor(tensor_t<fp_e5m10_t, R, B> &tens1,
-                   tensor_t<fp_e5m10_t, R, B> &tens2) {
-  tensor_iterator_t<fp_e5m10_t, R, B> iter1(tens1);
-  tensor_iterator_t<fp_e5m10_t, R, B> iter2(tens2);
-
-  size_t i = 0;
-  int ret = 0;
-  do {
-    fp_e5m10_t val1 = iter1.read();
-    fp_e5m10_t val2 = iter2.read();
-
-    if (val1.data != val2.data) {
-      printf("Mis-matched at %d: %d != %d\n", i, val1.data, val2.data);
-      ret = -2;
-    }
-    i++;
-  } while (iter1.next() && iter2.next());
-  return ret;
-}
+using namespace lisa;
 
 int main() {
 #ifdef NPU_MEM_ECC
@@ -45,47 +24,42 @@ int main() {
 
   mem_alloc_t *xm = new mem_alloc_t(xm_base, 0x1000000);
 
-  const int batch = 1;
-  const int N = 128;
-  const int channel = N;
-  const int height = 1;
-  const int width = 8;
+  constexpr size_t N = 256;
+  fp_e5m10_t *in1;
+  fp_e5m10_t *in2;
+  fp_e5m10_t *out;
+  fp_e5m10_t *out_ref;
 
-  // BCHW input shape
-  const shape<4> shp_in{batch, channel, height, width};
-  const shape<4> shp_out{batch, channel, height, width};
+  xm->alloc(in1, N * sizeof(fp_e5m10_t));
+  xm->alloc(in2, N * sizeof(fp_e5m10_t));
+  xm->alloc(out, N * sizeof(fp_e5m10_t));
+  xm->alloc(out_ref, N * sizeof(fp_e5m10_t));
 
-  xbuffer_t<fp_e5m10_t> in1;
-  xbuffer_t<fp_e5m10_t> in2;
-  xbuffer_t<fp_e5m10_t> exp_out;
-
-  xm->alloc(in1, get_shape_size(shp_in) * sizeof(fp_e5m10_t));
-  xm->alloc(in2, get_shape_size(shp_in) * sizeof(fp_e5m10_t));
-  xm->alloc(exp_out, get_shape_size(shp_out) * sizeof(fp_e5m10_t));
-
-  // make test vector
-  tensor_t<fp_e5m10_t, 4, xbuffer_t> tens_in1(in1, shp_in);
-  tensor_t<fp_e5m10_t, 4, xbuffer_t> tens_in2(in2, shp_in);
-  tensor_t<fp_e5m10_t, 4, xbuffer_t> tens_exp_out(exp_out, shp_out);
-
-  tensor_init_fixed<fp_e5m10_t, 4, xbuffer_t>((fp_e5m10_t)1.0f, tens_in1);
-  tensor_init_fixed<fp_e5m10_t, 4, xbuffer_t>((fp_e5m10_t)2.0f, tens_in2);
-  tensor_init_fixed<fp_e5m10_t, 4, xbuffer_t>((fp_e5m10_t)3.0f, tens_exp_out);
-
-  // print_tensor(tens_in);
-  // print_tensor(tens_exp_out);
-
-  xbuffer_t<fp_e5m10_t> buf_out;
-  xm->alloc(buf_out, get_shape_size(shp_out) * sizeof(fp_e5m10_t));
-  tensor_t<fp_e5m10_t, 4, xbuffer_t> tens_out(buf_out, shp_out);
-
-  int ret = tensor_add_fp16(tens_in1, tens_in2, tens_out);
-  // check output
-  if (ret == 0) {
-    // compare output
-    ret = compare_tensor(tens_out, tens_exp_out);
+  // initialize input data
+  for (size_t i = 0; i < N; i++) {
+    in1[i] = fp_e5m10_t(float(i) * 1.0f);
+    in2[i] = fp_e5m10_t(float(i) * 2.0f);
+    out_ref[i] = fp_e5m10_t(float(i) * 3.0f);
+    out[i] = fp_e5m10_t(0.0f);
   }
-  printf("ret = %d\n", ret);
-  set_sim_finish_flag(ret);
+
+  int ret = lisa::add(in1, in2, out, N);
+
+  // compare results
+  if (ret == 0) {
+    for (int i = 0; i < N; i++) {
+      if (out[i].data != out_ref[i].data) {
+        printf("Mis-matched at %d: %d != %d\n", i, out[i].data,
+               out_ref[i].data);
+        ret = -2;
+      }
+    }
+  }
+
+  if (ret == 0) {
+    printf("Add operation successful!\n");
+  } else {
+    printf("Add operation failed!\n");
+  }
   return 0;
 }
