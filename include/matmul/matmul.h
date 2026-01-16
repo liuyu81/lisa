@@ -172,35 +172,6 @@ public:
   }
 };
 
-int verify(int32_t *acc, uint64_t output_am_addr, shape<5> oshp, shape<3> logical_oshp) {
-  if (acc == NULL)
-    return;
-  // [C][D][W/VSIZE][H][onn/msb/lsb][VSIZE]
-  // transpose to [D][H][W][onn/msb/lsb][C]
-  mem_alloc_t amalloc(output_am_addr, NPU_AM_SIZE);
-  acc_buf_impl_t<buffer_t> ab(amalloc, oshp);
-  tensor_t<ixacc_t, 6, buffer_t> transposed_acc = ab.data.transpose({5, 1, 0, 3, 2, 4});
-  tensor_iterator_t<ixacc_t, 6> otn(transposed_acc);
-
-  int k = 0;
-  int passed = 0; // 0 = passed
-  do {
-    ixacc_t real = otn.read();
-    // choose valid w
-    aoffset_t w = otn.get_index(2) + otn.get_index(3) * VSIZE;
-    if (w < logical_oshp[SPATIAL_W]) {
-      for (int x = 0; x < ISIZE; x++) {
-        printf("cAcc.ok = %d npu = %d\n", (int)acc[k * ISIZE + x], (int)real[x]);
-        if(0 != check(acc[k * ISIZE + x], (int32_t)real[x])){
-          passed = -1;
-        }
-      }
-    }
-    k++;
-  } while (otn.next());
-  return passed;
-}
-
 void load_input(uint64_t vm_addr, shape<5> ishp, int8_t *viImg, int NI_RAW) {
     mem_alloc_t tmp_alloc(vm_addr, NPU_VM_SIZE);
     impl_spec_container_t<buffer_t> tmp_l1buf(tmp_alloc, ishp);

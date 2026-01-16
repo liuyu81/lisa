@@ -1,0 +1,10 @@
+inputs:
+  - at: xm
+    addr_offset: 0x0
+    size: 0x800
+    file: weights.bin
+outputs:
+  - at: xm
+    addr_offset: 0x800
+    size: 0x800
+    file: output.bin
