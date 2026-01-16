@@ -21,6 +21,7 @@ tensor_t<ixpix_t, 5, buffer_t> make_tensor(T *data, int N) {
   return tensor;
 }
 
+
 int main() {
   printf("enable PLIC\n");
   enable_plic();
