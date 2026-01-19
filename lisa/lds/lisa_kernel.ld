@@ -128,6 +128,7 @@ SECTIONS {
     PROVIDE(__heap_end = __heap_end);
 
     /DISCARD/ : {
+        *(.gcc_except_table*)
         *(.eh_frame .eh_frame.*)
         *(.dynstr*)
         *(.dynamic*)
