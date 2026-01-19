@@ -87,22 +87,27 @@ public:
         1 /*GRP*/, NI /*NI*/, NO /*NO*/, oshp /*OSHP*/, fshp /*FSHP*/,
         sshp /*SSHP*/, dshp /*DSHP*/, plim /*PLIM*/, false /*UA*/, true /*KA*/,
         false /*FMDBL*/, false /*CFDBL*/, false /*CFZP*/);
-
     conv_params_impl_spec spc;
     pars.get_impl_params(spc);
-
     // TODO adaptive inn and onn
     spc.inn = 1;
     spc.onn = 1;
     pars.set_impl_params(spc);
     pars.get_shapes(shps);  // get the shapes of input/output tensors
-
     // print conv meta information
     printf("conv mode: %d\n", (int)spc.conv_mode);
     printf("ishp: %d,%d,%d,%d,%d\n", (int)shps.ishape[0], (int)shps.ishape[1],
             (int)shps.ishape[2], (int)shps.ishape[3], (int)shps.ishape[4]);
     printf("oshp: %d,%d,%d,%d,%d\n", (int)shps.oshape[0], (int)shps.oshape[1],
             (int)shps.oshape[2], (int)shps.oshape[3], (int)shps.oshape[4]);
+    printf("-----------------------------\n");
+    printf("NI = %d NO = %d\n", NI, NO);
+    printf("oshp: %d,%d,%d\n", oshp[0], oshp[1], oshp[2]);
+    printf("fshp: %d,%d,%d\n", fshp[0], fshp[1], fshp[2]);
+    printf("dshp: %d,%d,%d\n", dshp[0], dshp[1], dshp[2]);
+    printf("sshp: %d,%d,%d\n", sshp[0], sshp[1], sshp[2]);
+    printf("plim: %d,%d,%d\n", plim[0], plim[1], plim[2]);
+    printf("ppos: %d,%d,%d\n", ppos[0], ppos[1], ppos[2]);
 
     // init l1
     mem_alloc_t *xmalloc = new mem_alloc_t(xm_base, xm_size);
@@ -167,47 +172,14 @@ public:
     cv.init_tile_params(*padpos_csm, *impl_cf_csm, *impl_pad_csm);
     cv.set_input(*l1buf_csm);
     cv.set_output(*ab_csm);
-    
+    printf("hlapi:\n");
+    printf("iter: %d %d %d %d %d %d %d %d\n",cv.hlapi.i.iter[0], cv.hlapi.i.iter[1], cv.hlapi.i.iter[2], cv.hlapi.i.iter[3], cv.hlapi.i.iter[4], cv.hlapi.i.iter[5], cv.hlapi.i.iter[6], cv.hlapi.i.iter[7]);
+    printf("fm_padlim: %d %d %d\n", cv.hlapi.i.fm_padlim[0], cv.hlapi.i.fm_padlim[1], cv.hlapi.i.fm_padlim[2]);
+    printf("fm_padpos: %d %d %d\n", cv.hlapi.i.fm_padpos[0], cv.hlapi.i.fm_padpos[1], cv.hlapi.i.fm_padpos[2]);
+    printf("bf = %u\n", cv.hlapi.i.bf);
     return cv;
   }
 };
-
-void load_input(uint64_t vm_addr, shape<5> ishp, int8_t *viImg, int NI_RAW) {
-    mem_alloc_t tmp_alloc(vm_addr, NPU_VM_SIZE);
-    impl_spec_container_t<buffer_t> tmp_l1buf(tmp_alloc, ishp);
-    
-    tensor_iterator_t<ixpix_t, 5> iti(tmp_l1buf.data);
-    ixpix_t tmp;
-    for (int j = 0; j < ISIZE; j++) {
-      tmp[j] = (pix_t)0;
-    }
-
-    int i = 0, k = 0;
-    do {
-      if (NI_RAW % ISIZE) {
-        for (int j = 0; j < NI_RAW % ISIZE; j++) {
-          tmp[j] = (pix_t)viImg[k++];
-        }
-        iti.write(tmp);
-      } else {
-        iti.write(ixpix_from_array(viImg + i * ISIZE));
-      }
-      i++;
-    } while (iti.next());
-}
-
-void load_weights(uint64_t vm_addr, conv_params_impl_shapes shps, int8_t *coef_tran) {
-    mem_alloc_t tmp_alloc(vm_addr, NPU_VM_SIZE);
-    conv_params_impl_coef<buffer_t> tmp_impl_cf(tmp_alloc, shps);
-    
-    tensor_t<ixpix_t, 1, buffer_t> cftns(tmp_impl_cf.cbuf, {(aoffset_t)tmp_impl_cf.cbuf.get_size()});
-    tensor_iterator_t<ixpix_t, 1, buffer_t> cft(cftns);
-    int k = 0;
-    do {
-      cft.write(reinterpret_cast<ixpix_t *>(coef_tran)[k]);
-      k++;
-    } while (cft.next());
-}
 
 class MatMul : public Conv2d {
 public:
@@ -217,8 +189,8 @@ public:
   N: 输出通道数Cout
   batch和输入w都是1，卷积核1x1，输出w = 1，输出h = M
   */
-  MatMul(aoffset_t M, aoffset_t N, aoffset_t K): 
-    Conv2d(K, N, {1, M}, N, 1, 1, 0) {}
+  MatMul(aoffset_t M, aoffset_t K, aoffset_t N): 
+    Conv2d(K, N, {1, M}, 1, 1, 1, 0) {}
 };
 
 

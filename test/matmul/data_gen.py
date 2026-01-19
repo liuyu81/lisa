@@ -36,9 +36,14 @@ def generate_mode():
 
     # 1. 生成随机数据 (范围限制在 int8 可表示范围内)
     # left_mat: (M, K)
-    left_mat = np.random.randint(-10, 10, size=(M, K)).astype(DTYPE_INPUT)
+    # left_mat = np.random.randint(-10, 10, size=(M, K)).astype(DTYPE_INPUT)
+    left_mat = np.arange(1, 33).reshape(1, 32).astype(DTYPE_INPUT)
     # right_mat: (K, N)
-    right_mat = np.random.randint(-10, 10, size=(K, N)).astype(DTYPE_INPUT)
+    # right_mat = np.random.randint(-10, 10, size=(K, N)).astype(DTYPE_INPUT)
+
+    right_mat = np.eye(32, dtype=np.int8)
+    right_mat = np.fliplr(right_mat) * -1
+    right_mat = np.hstack((np.eye(32, dtype=np.int8), right_mat))
     
     print(f"Left Shape:  {left_mat.shape}, Type: {left_mat.dtype}")
     print(f"Right Shape: {right_mat.shape}, Type: {right_mat.dtype}")
