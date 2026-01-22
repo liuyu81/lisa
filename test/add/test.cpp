@@ -21,7 +21,6 @@ tensor_t<ixpix_t, 5, buffer_t> make_tensor(T *data, int N) {
   return tensor;
 }
 
-
 int main() {
   printf("enable PLIC\n");
   enable_plic();
@@ -35,6 +34,7 @@ int main() {
   auto tens_out = make_tensor<fp_e5m10_t>(out, 0x200);
 
   int ret = lisa::add<fp_e5m10_t>(tens_in1, tens_in2, tens_out);
+
 
 #if DEBUG
   for (int i = 0; i < 16; i++) {
