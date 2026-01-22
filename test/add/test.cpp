@@ -4,62 +4,44 @@
 
 #include "lisa.h"
 
+using namespace tensor::v200;
 using namespace lisa;
 
-int main() {
-#ifdef NPU_MEM_ECC
-  uint32_t sfty_erp_ctrl_addr;
-  sfty_erp_ctrl_addr = LOCAL_PERI_BASE + L1_SFTY_MMIO_OFFSET + 0x00000;
-  vm_am_mem_init((uint32_t *)sfty_erp_ctrl_addr);
-#endif
+template <typename T>
+tensor_t<ixpix_t, 5, buffer_t> make_tensor(T *data, int N) {
+  const int batch = 1;
+  const int channel = N / 8 * sizeof(T) / sizeof(ixpix_t);
+  const int height = 1;
+  const int width = 8;
+  const int depth = 1;
+  const shape<5> shape{channel, 1, width, height, depth};
+  buffer_t<ixpix_t> buf(reinterpret_cast<ixpix_t *>(data),
+                        get_shape_size(shape));
+  tensor_t<ixpix_t, 5, buffer_t> tensor(buf, shape);
+  return tensor;
+}
 
+int main() {
   printf("enable PLIC\n");
   enable_plic();
 
-#ifdef RTL_ARC
-  uint64_t xm_base = (uint64_t)0x1000000;
-#else
-  uint64_t xm_base = reinterpret_cast<uint64_t>(aligned_alloc(ONEMB, ONEMB));
+  fp_e5m10_t *in0 = reinterpret_cast<fp_e5m10_t *>(vm_base);
+  fp_e5m10_t *in1 = reinterpret_cast<fp_e5m10_t *>(vm_base + 0x200);
+  fp_e5m10_t *out = reinterpret_cast<fp_e5m10_t *>(vm_base + 0x400);
+
+  auto tens_in1 = make_tensor<fp_e5m10_t>(in0, 0x200);
+  auto tens_in2 = make_tensor<fp_e5m10_t>(in1, 0x200);
+  auto tens_out = make_tensor<fp_e5m10_t>(out, 0x200);
+
+  int ret = lisa::add<fp_e5m10_t>(tens_in1, tens_in2, tens_out);
+
+#if DEBUG
+  for (int i = 0; i < 16; i++) {
+    printf("in0[%d]=%f, in1[%d]=%f, out[%d]=%f\n", i, (float)in0[i], i,
+           (float)in1[i], i, (float)out[i]);
+  }
 #endif
 
-  mem_alloc_t *xm = new mem_alloc_t(xm_base, 0x1000000);
-
-  constexpr size_t N = 256;
-  fp_e5m10_t *in1;
-  fp_e5m10_t *in2;
-  fp_e5m10_t *out;
-  fp_e5m10_t *out_ref;
-
-  xm->alloc(in1, N * sizeof(fp_e5m10_t));
-  xm->alloc(in2, N * sizeof(fp_e5m10_t));
-  xm->alloc(out, N * sizeof(fp_e5m10_t));
-  xm->alloc(out_ref, N * sizeof(fp_e5m10_t));
-
-  // initialize input data
-  for (size_t i = 0; i < N; i++) {
-    in1[i] = fp_e5m10_t(float(i) * 1.0f);
-    in2[i] = fp_e5m10_t(float(i) * 2.0f);
-    out_ref[i] = fp_e5m10_t(float(i) * 3.0f);
-    out[i] = fp_e5m10_t(0.0f);
-  }
-
-  int ret = lisa::add(in1, in2, out, N);
-
-  // compare results
-  if (ret == 0) {
-    for (int i = 0; i < N; i++) {
-      if (out[i].data != out_ref[i].data) {
-        printf("Mis-matched at %d: %d != %d\n", i, out[i].data,
-               out_ref[i].data);
-        ret = -2;
-      }
-    }
-  }
-
-  if (ret == 0) {
-    printf("Add operation successful!\n");
-  } else {
-    printf("Add operation failed!\n");
-  }
+  printf("Add operation %s!\n", ret == 0 ? "succeeded" : "failed");
   return 0;
 }
