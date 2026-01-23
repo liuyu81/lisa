@@ -78,6 +78,7 @@ void init_binary_rb(act_hlapi_t&, act_bin_op_t);
 void init_binary_rw_fp(act_hlapi_t&, act_bin_op_t);
 void init_binary_rh_fp(act_hlapi_t&, act_bin_op_t);
 void init_binary_rb_fp(act_hlapi_t&, act_bin_op_t);
+void init_rope(act_hlapi_t&);
 
 
 //
@@ -154,6 +155,17 @@ void init_flut(act_hlapi_t&, act_una_op_t op, act_alay_t l, bool, bool);
 // BRW1: positive scale/negative scale
 // BRW2: bias
 void init_prelu(act_hlapi_t&, act_alay_t, bool);
+
+#define GELU_PAR_PER_CHAN 3
+// PReLU activation program
+// BRB0: prescale
+// BRH1: post-scale + asymmetric offset
+// BRW1: positive scale/negative scale
+// BRW2: bias
+void init_gelu(act_hlapi_t&, act_alay_t, bool);
+
+#define SIGMOID_PAR_PER_CHAN 3
+void init_sigmoid(act_hlapi_t&, act_alay_t, bool);
 
 //
 // Fused eltwise-op and PReLU activation

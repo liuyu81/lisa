@@ -456,6 +456,58 @@ void init_binary_rr_fp(
   // end of activation program
 }
 
+void init_rope(act_hlapi_t& h)
+{
+
+
+  h.i.u.op.scl[1] = 1;
+  h.i.u.op.scl[2] = 1;
+  // start of activation program
+  // outer loop
+  // get new set of per channel parameters on first iteration of spatial loo
+
+  // ACT_START(h);
+  // ACT_INST(h, poppars(PFIRST1, SR1), 0);
+  // ACT_INST(h, fpopin0(PALWAYS, VR0), 2);
+  // ACT_INST(h, fpopin1(PALWAYS, VR1), 3);
+
+  // ACT_INST(h, odup(PALWAYS, VR2, VR1), 6);
+  // ACT_INST(h, fpushout(PALWAYS, VR2),8);
+  // ACT_END(h);
+
+ 
+  
+  ACT_START(h);
+
+  //加载初始值 SR为BRW寄存器的数量，in0对应x向量，in1对应sin/cos值
+  ACT_INST(h, poppars(PFIRST1, SR1), 0);
+  ACT_INST(h, fpopin0(PALWAYS, VR0), 2);
+  ACT_INST(h, fpopin1(PALWAYS, VR1), 3);
+  //计算rope左半部分
+  ACT_INST(h, odup(PALWAYS, VR2, VR1), 6);
+  ACT_INST(h, mpy(PEVEN, VR4, VR0, VR2), 8);
+  ACT_INST(h, mpy(PODD, VR6, VR0, VR2), 9);
+  //计算rope右半部分
+  //ACT_INST(h, fnegswap(PALWAYS, VR3, VR0), 13);
+  ACT_INST(h, edup(PALWAYS, VR0, VR1), 15);
+  ACT_INST(h, mpy(PEVEN, VR5, VR3, VR0), 17);
+  ACT_INST(h, mpy(PODD, VR7, VR3, VR0), 18);
+  //相加
+  ACT_INST(h, fadd(PEVEN, VR5, VR5, VR4), 22);
+  ACT_INST(h, fadd(PODD, VR6, VR6, VR7), 23);
+  //量化
+  ACT_INST(h, mpy(PEVEN, VR5, VR5, BRW0), 25);
+  ACT_INST(h, mpy(PODD, VR6, VR6, BRW0), 26);
+  //输出结果
+  ACT_INST(h, fpushout(PEVEN, VR5),30);
+  ACT_INST(h, fpushout(PODD, VR6),31);
+
+  ACT_END(h);
+  // end of program
+  
+}
+
+
 void init_binary_rs_fp(act_hlapi_t& h, act_bin_op_t op) {  // [NOLINT]
   // SR0 has the second operand
   // start of activation program
@@ -1365,6 +1417,51 @@ void init_prelu(act_hlapi_t& h, act_alay_t l, bool fp16scl) {  // [NOLINT]
   ACT_INST(h, fpushout(PODD,  VR4, BRH1), 13);
 
   ACT_END(h);
+  // end of activation program
+}
+
+// GeLU activation program
+// BRB0: prescale
+// BRH1: post-scale + asymmetric offset
+// BRW1: positive/negative scale
+// BRW2: bias
+void init_gelu(act_hlapi_t& h, act_alay_t l, bool fp16scl) {  // [NOLINT]
+
+  ACT_START(h);
+  //ACT_INST(h, poppars(PFIRST1, SR1), 0);
+  ACT_INST(h, fpopin0(PALWAYS, VR1), 0);
+  ACT_INST(h, lutq0(PALWAYS,VR1), 4);
+  ACT_INST(h, lutq1(PALWAYS, VR2, VR1),6);
+  ACT_INST(h, mac0(PALWAYS, VR3, VR2), 8);
+  ACT_INST(h, mac1(PALWAYS, VR4, VR3), 12);
+  ACT_INST(h, fpushout(PALWAYS, VR4), 16);
+  ACT_END(h);
+  
+    
+    // interpolation
+   
+    
+    // push to output
+  // end of activation program
+}
+
+void init_sigmoid(act_hlapi_t& h, act_alay_t l, bool fp16scl) {  // [NOLINT]
+
+  ACT_START(h);
+  //ACT_INST(h, poppars(PFIRST1, SR1), 0);
+  ACT_INST(h, fpopin0(PALWAYS, VR1), 0);
+  ACT_INST(h, lutq0(PALWAYS,VR1), 4);
+  ACT_INST(h, lutq1(PALWAYS, VR2, VR1),6);
+  ACT_INST(h, mac0(PALWAYS, VR3, VR2), 8);
+  ACT_INST(h, mac1(PALWAYS, VR4, VR3), 12);
+  ACT_INST(h, fpushout(PALWAYS, VR4), 16);
+  ACT_END(h);
+  
+    
+    // interpolation
+   
+    
+    // push to output
   // end of activation program
 }
 
