@@ -2,7 +2,9 @@
 #include "npx_apis/tensor_api/tensor_conv.hpp"
 #include "npx_apis/utils/mem_bases.hpp"
 
-void run_dma_hlapi(dma_rt* rt, void* mmio_base) {
+#include <string.h>
+
+static inline void run_dma_hlapi(dma_rt* rt, void* mmio_base) {
     dma_rt_impl_spec* rtp = reinterpret_cast<dma_rt_impl_spec*>(0x200000);
 
     ctrl_dma_regs<dma_hlapi_t>& regs(*reinterpret_cast<npu::ctrl_dma_regs<npu_dma::dma_hlapi_t>*>(mmio_base));
@@ -18,7 +20,9 @@ void run_dma_hlapi(dma_rt* rt, void* mmio_base) {
 
     rt->execute();
 }
-void run_conv_hlapi(conv_rt cv){
+
+
+static inline void run_conv_hlapi(conv_rt cv){
     npu::ctrl_dma_regs<npu_conv::conv_hlapi_t> &rgs(
       *reinterpret_cast<npu::ctrl_dma_regs<npu_conv::conv_hlapi_t> *>(get_mmio_base_conv()));
     // copy hlapi to dccm
