@@ -6,6 +6,7 @@ target_sources(
   lseek.cc
   read.cc
   isatty.cc
+  open.cc
   close.cc
   sbrk.cc
   getpid.cc
