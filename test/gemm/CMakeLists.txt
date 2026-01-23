@@ -1,3 +1,3 @@
 lisa_executable(
-  matmul test.cpp
+  gemm gemm.cpp
 )

@@ -166,7 +166,10 @@ class conv_rt {
                          conv_params_impl_coef<buffer_t>&   cf, // coefficients for tile
                          conv_params_impl_pad<buffer_t>&    pd  // input feature-map zero-point padding values
                          );
-
+  void conv_rt::init_tile_params(
+                        const shape<3>&        pp,                 // padding start position
+                        conv_params_impl_coef<buffer_t>& cf        // coefficients for tile
+                        );
   //
   // Optionally prepare for HW execution (prefetch)
   //

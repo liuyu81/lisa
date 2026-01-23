@@ -45,6 +45,22 @@ def load_files_to_mem_by_yaml(yaml_path):
         print(f"[*] Writing {filepath} to {hex(dst_addr)} ({len(content)} bytes)")
         inf.write_memory(dst_addr, content)
 
+def clear_output_mem_by_yaml(yaml_path):
+    with open(yaml_path, 'r', encoding='utf-8') as f:
+        config = yaml.safe_load(f)
+    
+    for output_item in config.get('outputs', []):
+        base_addr = mem_bases.get(output_item['at'].lower())
+        if base_addr is None:
+            print(f"Error: Unknown memory region {output_item['at']}")
+            continue
+            
+        start_addr = base_addr + output_item['addr_offset']
+        end_addr = start_addr + output_item['size']
+
+        clear_memory_range(start_addr, end_addr)
+
+
 def dump_files_by_yaml(yaml_path):
     
     yaml_dir_path = os.path.dirname(yaml_path)
@@ -88,8 +104,9 @@ def main():
         print("[*] Loading ELF to target...")
         gdb.execute("load")
         
-        if yaml_path: # 写入输入数据
-            load_files_to_mem_by_yaml(yaml_path)
+        if yaml_path: 
+            load_files_to_mem_by_yaml(yaml_path) # 写入输入数据
+            clear_output_mem_by_yaml(yaml_path) # 目标输出内存全写0，避免和上次结果混淆
         
         # 设置断点
         gdb.Breakpoint("exit")
