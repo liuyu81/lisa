@@ -20,6 +20,9 @@
  *
  */
 
+#ifndef TENSOR_API_HW_CONFIG_HPP_
+#define TENSOR_API_HW_CONFIG_HPP_
+
 #include <cstdint>
 #include <iostream>
 #include "npx_apis/shared/common/npu_config.hpp"     // NOLINT [build/include_subdir]
@@ -160,15 +163,4 @@ class hw_config_t {
 };
 
 }
-
-namespace tensor::v200 {
-hw_config_t* hw_config_t::ptr = nullptr;
-
-
-hw_config_t& hw_config_t::get_inst() {
-  if (ptr == nullptr) {
-    ptr = new hw_config_t();
-  }
-  return *ptr;
-}
-}
+#endif  // TENSOR_API_HW_CONFIG_HPP_
