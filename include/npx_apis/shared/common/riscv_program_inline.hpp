@@ -30,12 +30,13 @@ namespace tensor::v200 {
 namespace npu {
   // get processor ID
   inline uint32_t hv_get_arcnum() {
-    
+    return 0;
   }
   inline uint32_t get_proc_id() {
+    return 0;
   }
   inline uint32_t arcsync_coreid() {
-    
+    return 0;
   }
 
   // get the ARC internal fast DCCM base address

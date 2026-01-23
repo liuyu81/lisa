@@ -11,7 +11,7 @@ enum class InterruptIDs {
   Error=40,
 };
 
-void enable_plic() {
+static inline void enable_plic() {
   uint32_t v = 0xffffffff;
   uint32_t* pplic=(uint32_t*)L1_PLIC_BASE;
   mem_write(pplic+40,(uint32_t)3);
@@ -23,23 +23,23 @@ void enable_plic() {
   mem_write(pplic+0x2004/4,v);
 }
 
-bool is_interrupt_pending(uint32_t id) {
+static inline bool is_interrupt_pending(uint32_t id) {
   uint64_t* pplic=(uint64_t*)(L1_PLIC_BASE+0x1000U);
   uint64_t pending =mmio_read(pplic);
   return (pending>>id)&1;
 }
 
-bool is_interrupt_pending(InterruptIDs id) {
+static inline bool is_interrupt_pending(InterruptIDs id) {
   return is_interrupt_pending((uint32_t)id);
 }
 
-bool is_any_interrupt_pending() {
+static inline bool is_any_interrupt_pending() {
   uint64_t* pplic=(uint64_t*)(L1_PLIC_BASE+0x1000U);
   uint64_t pending =mmio_read(pplic);
   return pending>0;
 }
 
-int wait_for(uint32_t id, uint32_t max_times) {
+static inline int wait_for(uint32_t id, uint32_t max_times) {
   while (max_times--) {
     if (is_interrupt_pending(id)) {
       return 0;
@@ -48,11 +48,11 @@ int wait_for(uint32_t id, uint32_t max_times) {
   return -1;
 }
 
-int wait_for(InterruptIDs id, uint32_t max_times = 0xffff) {
+static inline int wait_for(InterruptIDs id, uint32_t max_times = 0xffff) {
   return wait_for(uint32_t(id), max_times);
 }
 
-void plic_clear(uint8_t id) {
+static inline void plic_clear(uint8_t id) {
   uint8_t* p_mclaim=(uint8_t*)(L1_PLIC_BASE+0x200004U);
   auto claimed=mmio_read(p_mclaim);
   // make claimed interrupt be completed
@@ -63,7 +63,7 @@ void plic_clear(uint8_t id) {
   // printf("ODMA Pending = %d\n", is_interrupt_pending(InterruptIDs::ODMA));  
 }
 
-void plic_clear(InterruptIDs id) {
+static inline void plic_clear(InterruptIDs id) {
   plic_clear(uint8_t(id));
 }
 

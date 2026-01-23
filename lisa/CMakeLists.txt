@@ -10,12 +10,12 @@ set_target_properties(
   INTERFACE_LINK_OPTIONS "-T${CMAKE_CURRENT_SOURCE_DIR}/lds/lisa_kernel.ld"
 )
 
-set(LISA_SOURCES
-    ${CMAKE_SOURCE_DIR}/include/npx_apis/npu_act/common/npu_act_lib.cpp
-    ${CMAKE_SOURCE_DIR}/include/npx_apis/tensor_api/tensor_hw_config.cpp
-    ${CMAKE_SOURCE_DIR}/include/npx_apis/npu_act/common/npu_act_lut_coefs.cpp
-    
-    dummy.cc
+target_sources(
+  lisa PRIVATE
+
+  ${CMAKE_SOURCE_DIR}/include/npx_apis/npu_act/common/npu_act_lib.cpp
+  ${CMAKE_SOURCE_DIR}/include/npx_apis/tensor_api/tensor_hw_config.cpp
+  ${CMAKE_SOURCE_DIR}/include/npx_apis/npu_act/common/npu_act_lut_coefs.cpp
 )
 
-target_sources(lisa PRIVATE ${LISA_SOURCES})
+add_subdirectory(npx_apis)

@@ -22,5 +22,5 @@ int main()
     uint32_t src_size = get_shape_size(xm_fshp);
 
     // invoke tensor_copy
-    tensor_copy(xm_fshp, xm_cshp, xm_pos, src_addr, vm_fshp, vm_cshp, vm_pos, dst_addr);
+    lisa::tensor_copy(xm_fshp, xm_cshp, xm_pos, src_addr, vm_fshp, vm_cshp, vm_pos, dst_addr);
 }
