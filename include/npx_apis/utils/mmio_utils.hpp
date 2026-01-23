@@ -1,3 +1,4 @@
+#pragma once
 #ifndef MMIO_UTILS
 #define MMIO_UTILS
 

@@ -1,3 +1,4 @@
+#pragma once
 #ifndef core_config_hpp
 #define core_config_hpp
 

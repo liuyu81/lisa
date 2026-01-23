@@ -1,3 +1,4 @@
+#pragma once
 #include "tensor.hpp"
 
 using namespace tensor::v200;

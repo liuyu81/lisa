@@ -1,3 +1,4 @@
+#pragma once
 #ifndef ARC_MMU
 #define ARC_MMU
 

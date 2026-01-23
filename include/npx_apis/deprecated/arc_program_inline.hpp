@@ -1,3 +1,4 @@
+#pragma once
 //
 // ARC HW abstraction for DPI simulation
 //

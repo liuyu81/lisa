@@ -1,3 +1,4 @@
+#pragma once
 #ifndef EVM_AUX_UTILS
 #define EVM_AUX_UTILS
 

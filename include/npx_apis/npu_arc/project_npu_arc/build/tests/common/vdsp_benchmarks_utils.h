@@ -1,3 +1,4 @@
+#pragma once
 #ifndef __VDSP_BENCHMARKS_UTILS_H__
 #define __VDSP_BENCHMARKS_UTILS_H__
 

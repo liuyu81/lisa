@@ -1,3 +1,4 @@
+#pragma once
 #define aux_ARCv2HS_regs(Z) \
 	Z(aux_ARCv2HS,LP_START,2) \
 	Z(aux_ARCv2HS,LP_END,3) \

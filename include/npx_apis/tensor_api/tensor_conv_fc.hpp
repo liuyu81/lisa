@@ -1,3 +1,4 @@
+#pragma once
 /*************************************************************************/
 /**                                                                     **/
 /** Copyright (C) 2021-2023 Synopsys, Inc.                              **/
@@ -66,7 +67,7 @@
 
 
 // include interface datatypes
-#include "tensor_conv.hpp"
+#include "npx_apis/tensor_api/tensor_conv.hpp"
 
 
 //
@@ -76,7 +77,7 @@ namespace tensor::v200 {
 
 template<template<typename> class B=buffer_t>
 class fc_params : public conv_base<B> {
-#include "tensor_conv_fc_priv.hpp"
+#include "npx_apis/npu_conv/common/tensor_api_impl/tensor_conv_fc_priv.hpp"
   public:
   //
   // Constructor
@@ -177,5 +178,5 @@ class fc_params : public conv_base<B> {
 };
 }  // namespace tensor::v200
 // include implementation specific inline functions
-#include "tensor_conv_fc_inline.hpp"
+#include "npx_apis/npu_conv/common/tensor_api_impl/tensor_conv_fc_inline.hpp"
 #endif  // TENSOR_API_TENSOR_CONV_FC_HPP_

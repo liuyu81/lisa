@@ -1,3 +1,4 @@
+#pragma once
 /*************************************************************************/
 /**                                                                     **/
 /** Copyright (C) 2021-2023 Synopsys, Inc.                              **/
@@ -23,8 +24,8 @@
 #define NPU_CONV_COMMON_TENSOR_API_IMPL_TENSOR_CONV_TYPES_HPP_
 
 // include interface datatypes
-#include "tensor.hpp"
-#include "npu_conv_hlapi.hpp"
+#include "npx_apis/tensor_api/tensor.hpp"
+#include "npx_apis/npu_conv/common/npu_conv_hlapi.hpp"
 
 //
 // All identifiers related to the convolution engine go into namespace npu_conv

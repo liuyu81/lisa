@@ -1,3 +1,4 @@
+#pragma once
 #ifndef SYS_MAP_VH
 #define SYS_MAP_VH
 

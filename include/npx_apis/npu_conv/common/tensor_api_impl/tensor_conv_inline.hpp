@@ -1,3 +1,4 @@
+#pragma once
 /*************************************************************************/
 /**                                                                     **/
 /** Copyright (C) 2021-2023 Synopsys, Inc.                              **/
@@ -136,6 +137,14 @@ inline void conv_rt::init_tile_params(
   mem_write(&hlapi.i.fm_padpos, mem_read(&pp));
   mem_write(&hlapi.i.cf_ptr, localptr_t<ixpix_t>(mem_read(&cf.cbuf).get_base()));
   mem_write(&hlapi.i.pad_ptr, localptr_t<ixpix_t>(mem_read(&pd.ptns).get_base()));
+}
+
+inline void conv_rt::init_tile_params(
+    const shape<3>&        pp,                 // padding start position
+    conv_params_impl_coef<buffer_t>& cf        // coefficients for tile
+    ) {
+  mem_write(&hlapi.i.fm_padpos, mem_read(&pp));
+  mem_write(&hlapi.i.cf_ptr, localptr_t<ixpix_t>(mem_read(&cf.cbuf).get_base()));
 }
 
 inline void conv_rt::init_tile_paramsb(

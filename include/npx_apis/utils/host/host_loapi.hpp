@@ -1,3 +1,4 @@
+#pragma once
 #ifndef HOST_LOAPI
 #define HOST_LOAPI
 

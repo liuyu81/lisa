@@ -1,3 +1,4 @@
+#pragma once
 
 
 #ifndef RISCV_PROGRAM_INCLUDED

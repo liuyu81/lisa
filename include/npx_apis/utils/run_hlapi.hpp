@@ -1,3 +1,7 @@
+#pragma once
+#include "npx_apis/tensor_api/tensor_conv.hpp"
+#include "npx_apis/utils/mem_bases.hpp"
+
 void run_dma_hlapi(dma_rt* rt, void* mmio_base) {
     dma_rt_impl_spec* rtp = reinterpret_cast<dma_rt_impl_spec*>(0x200000);
 
@@ -13,4 +17,20 @@ void run_dma_hlapi(dma_rt* rt, void* mmio_base) {
     run_cycles(1);
 
     rt->execute();
+}
+void run_conv_hlapi(conv_rt cv){
+    npu::ctrl_dma_regs<npu_conv::conv_hlapi_t> &rgs(
+      *reinterpret_cast<npu::ctrl_dma_regs<npu_conv::conv_hlapi_t> *>(get_mmio_base_conv()));
+    // copy hlapi to dccm
+    memcpy((void *)dm_base, &cv, sizeof(conv_rt));
+    // use rt in dccm to trigger
+    conv_rt * cv_dm = reinterpret_cast<conv_rt*>(dm_base);
+    mmio_write(&rgs.int_enable, (uint32_t)0xffffffffU);
+    cv_dm->prepare();
+    cv_dm->execute();
+    run_cycles(10);
+
+    wait_for(InterruptIDs::CONV);
+    mmio_write(&rgs.int_clear, (uint32_t)0xffffffffU);
+    plic_clear(InterruptIDs::CONV);
 }
