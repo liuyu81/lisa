@@ -34,29 +34,87 @@ def clear_memory_range(start, end):
     except gdb.error as e:
         print(f"[!] Failed to clear memory: {e}")
 
-# ==================== RPC 处理函数 ====================
-def handle_rpc_request(data):
+def write_data_to_rpc_rx_data(data):
+    """
+    将数据写入目标程序的 rpc_rx_data 数组
+    :param data: 要写入的字节数据
+    """
+    try:
+        # 1. 获取 rpc_rx_data 数组的内存地址
+        addr_symbol = gdb.lookup_symbol('rpc_rx_data')[0]
+        if not addr_symbol:
+            raise Exception("未找到 rpc_rx_data 符号，请确认目标程序已加载且符号正确")
+        
+        rpc_rx_addr = addr_symbol.value().address
+        print(f"找到 rpc_rx_data 地址: {rpc_rx_addr}")
+
+        # 2. 限制写入数据长度，防止缓冲区溢出
+        write_len = min(len(data), BUFFER_SIZE)
+        
+        # 3. 逐字节写入内存
+        for i in range(write_len):
+            # 计算当前字节的内存地址
+            current_addr = rpc_rx_addr + i
+            # 将单个字节写入对应内存地址
+            current_addr.assign(gdb.Value(data[i]))
+        
+        print(f"成功写入 {write_len} 字节到 rpc_rx_data")
+        
+    except Exception as e:
+        print(f"写入数据失败: {str(e)}")
+
+def read_rpc_rx_data_as_json(buffer_size=1024):
+    try:
+        # 1. Find the address of the rpc_rx_data variable
+        # Note: Adjust the lookup method if the variable is in a specific section or namespace
+        gdb.execute('set print elements 0', to_string=True)  # Do not limit output length
+        value = gdb.parse_and_eval('rpc_rx_data')
+        
+        # 2. Get the memory address of the variable
+        addr = int(value.address, 16)
+        print(f"rpc_rx_data address: 0x{addr:x}")
+        
+        # 3. Read raw data from memory
+        # Read BUFFER_SIZE bytes
+        inferior = gdb.selected_inferior()
+        memory_data = inferior.read_memory(addr, buffer_size)
+        
+        # 4. Convert to string (handle C-style strings, truncate at \0)
+        # Method 1: Convert to bytes and find the position of the first \0
+        byte_data = bytes(memory_data)
+        null_pos = byte_data.find(b'\x00')
+        if null_pos != -1:
+            byte_data = byte_data[:null_pos]
+        
+        # Convert to string (handle possible encoding issues)
+        try:
+            json_str = byte_data.decode('utf-8')
+        except UnicodeDecodeError:
+            # Try other encodings
+            json_str = byte_data.decode('latin-1')
+        
+        print(f"Raw string read: {json_str}")
+        return json_str
+            
+    except gdb.error as e:
+        print(f"GDB operation error: {e}")
+        return None
+    except Exception as e:
+        print(f"Unknown error: {e}")
+        return None
+
+# ==================== RPC response 处理函数 ====================
+def handle_rpc_response():
     """处理客户端发送的RPC请求"""
     print("\n[RPC] 收到客户端请求数据: ", data)
     response = {"status": "success", "message": "处理完成"}
     
-    try:
-        # 解析JSON格式的请求（客户端建议发送JSON）
-        req = json.loads(data.decode('utf-8'))
-        
-    
-    except json.JSONDecodeError:
-        response["status"] = "error"
-        response["message"] = "无效的JSON格式"
-    except gdb.error as e:
-        response["status"] = "error"
-        response["message"] = f"GDB操作失败: {str(e)}"
-    except Exception as e:
-        response["status"] = "error"
-        response["message"] = f"处理失败: {str(e)}"
+    response["data"] = read_rpc_rx_data_as_json(BUFFER_SIZE)
     
     # 返回JSON响应
     return json.dumps(response).encode('utf-8')
+    # 发送响应给客户端
+    client_conn.sendall(response)
 
 def rpc_server():
     """单线程RPC服务端，等待客户端连接和数据"""
@@ -82,9 +140,9 @@ def breakpoint_handler(event):
     global continue_loop, client_conn
     if isinstance(event, gdb.BreakpointEvent):
         for bp in event.breakpoints:
-            if bp.location == "rpc_request_load":
+            if bp.location == "rpc_data_load":
                 print("\n=====================================")
-                print("[+] 触发 rpc_request_load 断点，等待RPC客户端数据...")
+                print("[+] 触发 rpc_data_load 断点，等待RPC客户端数据...")
                 
                 if not client_conn:
                     print("[RPC] 无客户端连接，直接恢复运行")
@@ -100,24 +158,31 @@ def breakpoint_handler(event):
                         client_conn.close()
                         client_conn = None
                     else:
-                        # 处理RPC请求
-                        response = handle_rpc_request(data)
-                        # 发送响应给客户端
-                        client_conn.sendall(response)
-                        print(f"[RPC] 响应已发送: {response.decode('utf-8')}")
+                        # Write RPC rquest data
+                        write_data_to_rpc_rx_data(data)
+                        print(f"[RPC] rquest data write")
                 
                 except socket.error as e:
                     print(f"[RPC] 通信错误: {e}")
-                
-                if client_conn:
-                    client_conn.close()
-                    client_conn = None
-                
-                # 恢复程序运行
-                print("[+] 恢复程序运行...")
-                print("=====================================\n")
-                if continue_loop:
-                    gdb.post_event(lambda: gdb.execute("continue"))
+            
+            elif bp.location == "rpc_tx_complete":
+                print("\n=====================================")
+                print("[+] rpc_tx_complete breakpoint, send response...")
+
+                if not client_conn:
+                    print("[RPC] 无客户端连接，直接恢复运行")
+                    if continue_loop:
+                        gdb.post_event(lambda: gdb.execute("continue"))
+                    return
+
+                handle_rpc_response()
+
+            # 恢复程序运行
+            print("[+] 恢复程序运行...")
+            print("=====================================\n")
+            if continue_loop:
+                gdb.post_event(lambda: gdb.execute("continue"))
+
 
 def main():
     global continue_loop, rpc_socket, client_conn
@@ -139,10 +204,15 @@ def main():
         gdb.execute("load")
         
         # 5. 设置exit断点并绑定回调
-        print("[*] Setting breakpoint at rpc_request_load with RPC callback...")
-        bp = gdb.Breakpoint("rpc_request_load")
+        print("[*] Setting breakpoint at rpc_data_load with RPC callback...")
+        bp = gdb.Breakpoint("rpc_data_load")
         if not bp.is_valid():
-            print("[!] Failed to set breakpoint at rpc_request_load")
+            print("[!] Failed to set breakpoint at rpc_data_load")
+            return
+
+        bp = gdb.Breakpoint("rpc_tx_complete")
+        if not bp.is_valid():
+            print("[!] Failed to set breakpoint at rpc_tx_complete")
             return
         
         # 注册断点事件监听器
