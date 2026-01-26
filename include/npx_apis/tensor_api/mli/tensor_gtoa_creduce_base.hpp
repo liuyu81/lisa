@@ -59,8 +59,8 @@
 #define TENSOR_API_TENSOR_GTOA_CREDUCE_BASE_HPP_
 
 // include interface datatypes
-#include "./tensor_gtoa.hpp"
-#include "./npu_act_lib.hpp"
+#include "../tensor_gtoa.hpp"
+#include "../npu_act_lib.hpp"
 
 //
 // All identifiers related to the tensor API go into namespace tensor::v200

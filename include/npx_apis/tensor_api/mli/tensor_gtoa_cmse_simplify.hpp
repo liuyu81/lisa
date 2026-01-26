@@ -58,8 +58,8 @@
 #define TENSOR_API_TENSOR_GTOA_CMSE_SIMPILFY_HPP_
 
 // include interface datatypes
-#include "./tensor_gtoa.hpp"
-#include "./npu_act_lib.hpp"
+#include "../tensor_gtoa.hpp"
+#include "../npu_act_lib.hpp"
 #include "./tensor_gtoa_creduce_base.hpp"
 
 //

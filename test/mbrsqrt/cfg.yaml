@@ -1,0 +1,18 @@
+inputs:
+  - at: vm
+    addr_offset: 0x0
+    size: 0x200
+    file: in0.bin
+  - at: vm
+    addr_offset: 0x200
+    size: 0x200
+    file: in1.bin
+  - at: vm
+    addr_offset: 0x1000
+    size: 0x200
+    file: scale.bin 
+outputs:
+  - at: vm
+    addr_offset: 0x600
+    size: 0x200
+    file: out.bin

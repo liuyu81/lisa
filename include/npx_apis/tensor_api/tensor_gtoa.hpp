@@ -136,6 +136,11 @@ class gtoa_params {
   //
   void get_rt_params(gtoa_params_impl_main&);
 
+  void init_params(
+                const gtoa_params_impl_pchan<buffer_t>& p  // structure with run-time tile specific parameters
+                ) ;
+
+
  protected:
   // input parameters
 #include "tensor_gtoa_param_priv.hpp"

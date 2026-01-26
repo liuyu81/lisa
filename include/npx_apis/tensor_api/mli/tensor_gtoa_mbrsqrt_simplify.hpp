@@ -58,8 +58,8 @@
 #define TENSOR_API_TENSOR_GTOA_MBRSQRT_SIMPLIFY_HPP_
 
 // include interface datatypes
-#include "./tensor_gtoa.hpp"
-#include "./npu_act_lib.hpp"
+#include "../tensor_gtoa.hpp"
+#include "../npu_act_lib.hpp"
 #include "./tensor_gtoa_creduce_base.hpp"
 
 //
@@ -124,7 +124,6 @@ public:
   void init_l1_input1(
                 const impl_spec_container_t<BD>&      p            // structure with allocated buffers and tensors in L1 memory
                 );
-
   //
   // Parameter encoding functions
   //

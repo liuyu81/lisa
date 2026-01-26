@@ -58,9 +58,8 @@
 #define TENSOR_API_TENSOR_GTOA_EREDUCE_HPP_
 
 // include interface datatypes
-#include "./tensor_gtoa.hpp"
-#include "./npu_act_lib.hpp"
-#include "./tensor_gtoa_creduce_base.hpp"
+#include "../tensor_gtoa.hpp"
+#include "../npu_act_lib.hpp"
 
 //
 // All identifiers related to the tensor API go into namespace tensor
@@ -82,7 +81,7 @@ namespace tensor::v200 {
 ///////////////////////////////////////////////////////////////////////////////////////////////
 
 template <template <typename> class B = buffer_t>
-class gtoa_ereduce_params : public gtoa_creduce_base_params<B> {
+class gtoa_ereduce_params : public gtoa_params<B> {
  public:
     gtoa_ereduce_params(
     aoffset_t       noi,        // number output channels (not vectors)
@@ -94,10 +93,29 @@ class gtoa_ereduce_params : public gtoa_creduce_base_params<B> {
     inline gtoa_ereduce_params() = default;
     inline gtoa_ereduce_params(const gtoa_ereduce_params &) = default;
 
- private:
-        // include implementation specific private members
-        #include "./tensor_gtoa_ereduce_param_priv.hpp"
+   //
+   // Get the implementation specific minimum buffer shapes
+   //
+   // structure with implementation specific minimum buffer sizes
+   // NOLINT [runtime/references]
+   void get_shapes(gtoa_act_params_impl_shapes &s);
+
+   //
+   // Assign L1 memory buffer addresses
+   //
+   // structure with allocated buffers and tensors in L1 memory
+   template <template <typename> class BD = B>
+   void init_l1_output(const impl_spec_container_t<BD> &p);
+   // structure with allocated buffers and tensors in L1 memory
+   template <template <typename> class BD = B>
+   void init_l1_input(const impl_spec_container_t<BD> &p);
+
+   void set_ereduce_params();
+   
+protected:
+#include "./tensor_gtoa_ereduce_param_priv.hpp"
 };
+
 // include implementation specific inline
 #include "./tensor_gtoa_ereduce_inline.hpp"
 }   // namespace tensor

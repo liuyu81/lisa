@@ -105,6 +105,9 @@ namespace tensor::v200 {
   struct gtoa_params_impl_pchan {
     inline gtoa_params_impl_pchan() = default;
     inline gtoa_params_impl_pchan(const gtoa_params_impl_pchan<B>& c) = default;
+    inline gtoa_params_impl_pchan(tensor_t<ixpix_t,1,B> t){
+      tns = t;
+    }
     inline gtoa_params_impl_pchan(mem_alloc_t&                       vm,
                                   const gtoa_act_params_impl_shapes& shp) {
       B<ixpix_t> buf;

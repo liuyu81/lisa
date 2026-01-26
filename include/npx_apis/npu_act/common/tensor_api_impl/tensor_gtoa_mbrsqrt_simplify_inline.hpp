@@ -213,6 +213,7 @@ void gtoa_mbrsqrt_simplify_params<B>::set_mbrsqrt_params() {
 
     //  Channel/ISIZE
   int i_c = shapes.ishape[0]/fmi0dbl;
+  printf("i_c=%d\n", i_c);
 
   // H*W*D/TNSVSIZE
   int i_spatial;
@@ -356,7 +357,7 @@ void gtoa_mbrsqrt_simplify_params<B>::init_l1_input1(
   HLAPI.i.u.op.secondary.fm_agu.ptr = localptr_t<ixpix_t>(p.data.get_ptr());
   HLAPI.i.u.op.secondary.fm_agu.buf.base = localptr_t<ixpix_t>(p.data.get_base());
   HLAPI.i.u.op.secondary.fm_agu.buf.len = p.data.get_size();
-  HLAPI.i.u.op.secondary.fm_agu.stride = p.data.get_offset(2);
+  HLAPI.i.u.op.secondary.fm_agu.stride = 0;//p.data.get_offset(2);
   HLAPI.i.u.op.secondary.fm_agu.offsets[ACT_FM_LOOPS - 1] = p.data.get_offset(0); // C
   HLAPI.i.u.op.secondary.fm_agu.offsets[ACT_FM_LOOPS - 2] = p.data.get_offset(1); // 1
   HLAPI.i.u.op.secondary.fm_agu.offsets[ACT_FM_LOOPS - 3] = p.data.get_offset(2) * TNSVSIZE +
@@ -385,7 +386,8 @@ void gtoa_mbrsqrt_simplify_params<B>::param_enc(
   int ci = (gtoa_mbrsqrt_simplify_params<B>::cmax+ISIZE-1)/ISIZE;
   for (int c = 0; c < ci; c++) {
     for (int i = 0; i < ISIZE; i++) {
-      if (j < gtoa_mbrsqrt_simplify_params<B>::cmax) {
+      if (j < gtoa_mbrsqrt_simplify_params<B>::cmax) 
+      {
         auto svalue = scale.read({j}).data;
         for (int s = 0; s < gtoa_mbrsqrt_simplify_params<B>::spatial_max; s++) {
           auto idx = (s*ci + c) * MBRSQRT_PER_CHAN;

@@ -8,5 +8,8 @@
 #include "gtoa_lut/gtoa_lut.h"
 #include "gtoa_gelu/gtoa_gelu.h"
 #include "gtoa_sigmoid/gtoa_sigmoid.h"
+#include "gtoa/gtoa_cmse_simplify.h"
+#include "gtoa/gtoa_ereduce.h"
+#include "gtoa/gtoa_mbrsqrt_simplify.h"
 // #include "utils/run_hlapi.hpp"
 

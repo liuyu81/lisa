@@ -85,6 +85,10 @@ int run_hlapi(const act_hlapi_t &hlapi, int32_t id, uint32_t ctrl,
 
   // prefetch and execute
   dm_rt->prepare();
+
+   printf("bnum=%d\n", hlapi.i.u.op.bnum);
+  printf("bptr=%d\n", hlapi.i.u.op.bptr);
+
   dm_rt->execute();
 
   // wait for completion

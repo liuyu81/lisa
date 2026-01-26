@@ -95,7 +95,14 @@ inline void gtoa_params<B>::get_rt_params(gtoa_params_impl_main&       h) {
   h = hlapi;
 }
 
-
+template<template<typename> class B>
+void gtoa_params<B>::init_params(
+                const gtoa_params_impl_pchan<buffer_t>& p  // structure with run-time tile specific parameters
+                ) {
+  mem_write(&hlapi.i.u.op.bnum, (aoffset_t)(mem_read(&p.tns).get_tens_size()));
+  printf("ptr=%u\n", localptr_t<ixpix_t>(mem_read(&p.tns).get_ptr()));
+  mem_write(&hlapi.i.u.op.bptr, localptr_t<ixpix_t>(mem_read(&p.tns).get_ptr()));
+}
 ///////////////////////////////////////////////////////////////////////////////////////////////
 //
 // Generic tensor operation run-time functions
