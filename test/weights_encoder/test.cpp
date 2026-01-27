@@ -6,10 +6,7 @@
 int main(int argc, char const *argv[])
 {
     enable_plic();
-    printf("aaaaaaaaaaaaaaaa\n");
-    // vm_am_mem_init((uint32_t *)L1_PERI_SFTY_MMIO_BASE);
-    // printf("bbbbbbbbbbbbbbbb\n");
-    
+
     /* 准备encode_weights用到的参数 
     src_weights: 0x0到0x800 2048个int8
     dst_weights: 0x800到0x1000 2048个int8
@@ -25,7 +22,6 @@ int main(int argc, char const *argv[])
     
     coef_t * src_weights = (coef_t *)xm_base;
     coef_t * dst_weights = (coef_t *)(xm_base + 0x800);
-    mem_alloc_t *xmalloc  = new mem_alloc_t(xm_base + 0x1000, xm_size - 0x1000);
     aoffset_t NI = 32, NO = 64;
     shape<3> oshp = {1, 1, 1};
     shape<3> fshp = {1, 1, 1};
@@ -33,7 +29,7 @@ int main(int argc, char const *argv[])
     shape<3> dshp = {1, 1, 1};
     shape<3> plim = {0, 0, 0};
 
-    encode_weights(src_weights, dst_weights, xmalloc, NI, NO, oshp, fshp, sshp, dshp, plim);
+    encode_weights(src_weights, dst_weights, NI, NO, oshp, fshp, sshp, dshp, plim);
 
     return 0;
 }
