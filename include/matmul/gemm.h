@@ -28,15 +28,14 @@ public:
     Gemm(tensor_t<ixpix_t, 5, buffer_t> left, buffer_t<coef_t> right, tensor_t<ixacc_t, 6, buffer_t> output):
         left(left), right(right), output(output)
     {
-        // [D][H][W][grp][ci]
-        aoffset_t in_depth = left.dims[0], in_height = left.dims[1], in_width = left.dims[2], in_grp = left.dims[3], in_channel = left.dims[4];
-        // [C][D][W/VSIZE][H][onn/msb/lsb][ISIZE]
-        aoffset_t out_channel = output.dims[0] * ISIZE, out_depth = output.dims[1], out_w_div_vsize = output.dims[2], out_height = output.dims[3];
-        assert(output.dims[4] == 1); // onn = 1
-        assert(output.dims[5] == 16); // ISZIE = 16
+        // [ci][grp][W][H][D]
+        aoffset_t in_depth = left.dims[4], in_height = left.dims[3], in_width = left.dims[2], in_grp = left.dims[1], in_channel = left.dims[0];
+        // [C][D][W/VSIZE][H][onn/msb/lsb][VSIZE]
+        aoffset_t out_channel = output.dims[5] * ISIZE, out_depth = output.dims[4], out_w_div_vsize = output.dims[3], out_height = output.dims[2];
+        assert(output.dims[1] == 1); // onn = 1
+        assert(output.dims[0] == 8); // VSIZE = 8
 
         // 设置卷积参数
-        NI_RAW = in_channel;
         NI = in_channel * ISIZE;
         NO = out_channel;
         oshp = {out_w_div_vsize, out_height, out_depth};
@@ -135,7 +134,6 @@ private:
     tensor_t<ixacc_t,6,buffer_t> output;
     
     // 内部变量
-    aoffset_t NI_RAW;
     aoffset_t NI;
     aoffset_t NO;
     shape<3> oshp;
@@ -170,4 +168,9 @@ void gemm(tensor_t<ixpix_t, 5, buffer_t> left, buffer_t<coef_t> right, tensor_t<
     // hlapi_dumper dumper;
     // dumper.dump_conv_hlapi(hlapi.hlapi.i);
     run_conv_hlapi(hlapi);
+}
+
+size_t serialize_gemm_output_tensor_to_memory(tensor_t<ixacc_t, 6, buffer_t> output, void * dest){
+    size_t real_output_size = tensor::v200::serialize_tensor_to_memory(output.slice({0, 0, 0, 0, 0, 0}, {1, 1, 1, 1, 1, 4}), dest);
+    return real_output_size;
 }
