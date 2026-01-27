@@ -11,7 +11,7 @@ STDOUT_END = 0x30001000
 
 # RPC 服务端配置
 RPC_HOST = "0.0.0.0"  # 监听所有网卡
-RPC_PORT = 8888       # RPC 端口
+RPC_PORT = 8972       # RPC 端口
 BUFFER_SIZE = 4096    # 数据缓冲区大小
 
 # 全局控制变量
@@ -19,20 +19,14 @@ continue_loop = True
 rpc_socket = None     # RPC 服务端 socket
 client_conn = None    # 客户端连接
 
-# ==================== 内存操作函数 ====================
-def clear_memory_range(start, end):
-    """清空指定内存范围的内容"""
-    if start >= end:
-        print("[!] Invalid memory range: start >= end")
-        return
-    
-    try:
-        length = end - start
-        fill_data = b'\x00' * length
-        gdb.execute(f"write memory {start:#x} {fill_data.hex()}", to_string=True)
-        print(f"[+] Cleared memory range: 0x{start:08x} - 0x{end:08x}")
-    except gdb.error as e:
-        print(f"[!] Failed to clear memory: {e}")
+def clear_memory_range(start_addr, end_addr):
+    length = end_addr - start_addr
+    assert length > 0
+    # 创建全 0 的字节流
+    zeros = b'\x00' * length
+    # 获取当前进程并写入
+    inf = gdb.selected_inferior()
+    inf.write_memory(start_addr, zeros)
 
 def write_data_to_rpc_rx_data(data):
     """
@@ -107,7 +101,7 @@ def read_rpc_rx_data_as_json(buffer_size=1024):
 def handle_rpc_response():
     """处理客户端发送的RPC请求"""
     print("\n[RPC] 收到客户端请求数据: ", data)
-    response = {"status": "success", "message": "处理完成"}
+    response = {"status": "success"}
     
     response["data"] = read_rpc_rx_data_as_json(BUFFER_SIZE)
     
@@ -135,54 +129,45 @@ def rpc_server():
         print(f"[RPC] 服务端启动失败: {e}")
 
 # ==================== 断点回调逻辑 ====================
-def breakpoint_handler(event):
-    """断点触发的回调函数"""
+def breakpoint_handler(bp_location):
     global continue_loop, client_conn
-    if isinstance(event, gdb.BreakpointEvent):
-        for bp in event.breakpoints:
-            if bp.location == "rpc_data_load":
-                print("\n=====================================")
-                print("[+] 触发 rpc_data_load 断点，等待RPC客户端数据...")
-                
-                if not client_conn:
-                    print("[RPC] 无客户端连接，直接恢复运行")
-                    if continue_loop:
-                        gdb.post_event(lambda: gdb.execute("continue"))
-                    return
-                
-                try:
-                    # 等待客户端发送数据（阻塞）
-                    data = client_conn.recv(BUFFER_SIZE)
-                    if not data:
-                        print("[RPC] 客户端断开连接")
-                        client_conn.close()
-                        client_conn = None
-                    else:
-                        # Write RPC rquest data
-                        write_data_to_rpc_rx_data(data)
-                        print(f"[RPC] rquest data write")
-                
-                except socket.error as e:
-                    print(f"[RPC] 通信错误: {e}")
+    # 打印标准输出
+    gdb.execute(f'dump memory mem.bin {STDOUT_START} {STDOUT_END}')
+    print('----------------------------------------------------')
+    gdb.execute('shell strings mem.bin')
+    os.remove('mem.bin')
+    print('----------------------------------------------------')
+    clear_memory_range(STDOUT_START, STDOUT_END)
+
+    try:
+        if not client_conn:
+            print("[RPC] 无客户端连接，直接恢复运行")
+            return
+
+        if bp_location == "rpc_data_load":
+            print("\n=====================================")
+            print("[+] rpc_data_load breakpoint, receive rpc data...")
+            try:
+                data = client_conn.recv(BUFFER_SIZE)
+                if not data:
+                    print("[RPC] 客户端断开连接")
+                    client_conn.close()
+                    client_conn = None
+                else:
+                    # Write RPC rquest data
+                    print(f"[RPC] rquest data write: {data}")
+                    write_data_to_rpc_rx_data(data)
+                    print(f"[RPC] rquest data write")
             
-            elif bp.location == "rpc_tx_complete":
-                print("\n=====================================")
-                print("[+] rpc_tx_complete breakpoint, send response...")
-
-                if not client_conn:
-                    print("[RPC] 无客户端连接，直接恢复运行")
-                    if continue_loop:
-                        gdb.post_event(lambda: gdb.execute("continue"))
-                    return
-
-                handle_rpc_response()
-
-            # 恢复程序运行
-            print("[+] 恢复程序运行...")
-            print("=====================================\n")
-            if continue_loop:
-                gdb.post_event(lambda: gdb.execute("continue"))
-
+            except socket.error as e:
+                print(f"[RPC] 通信错误: {e}")            
+        elif bp_location == "rpc_tx_complete":
+            print("\n=====================================")
+            print("[+] rpc_tx_complete breakpoint, send response...")
+            handle_rpc_response()
+            
+    except Exception as e:
+        print(f"[!] Breakpoint Handler Error: {e}")
 
 def main():
     global continue_loop, rpc_socket, client_conn
@@ -205,18 +190,33 @@ def main():
         
         # 5. 设置exit断点并绑定回调
         print("[*] Setting breakpoint at rpc_data_load with RPC callback...")
-        bp = gdb.Breakpoint("rpc_data_load")
-        if not bp.is_valid():
+        bp1 = gdb.Breakpoint("rpc_data_load")
+        if not bp1.is_valid():
             print("[!] Failed to set breakpoint at rpc_data_load")
             return
 
-        bp = gdb.Breakpoint("rpc_tx_complete")
-        if not bp.is_valid():
+        bp2 = gdb.Breakpoint("rpc_tx_complete")
+        if not bp2.is_valid():
             print("[!] Failed to set breakpoint at rpc_tx_complete")
             return
         
         # 注册断点事件监听器
-        gdb.events.breakpoint.connect(breakpoint_handler)
+        bp1.commands = (
+                            "python\n"
+                            "from __main__ import breakpoint_handler\n"
+                            "breakpoint_handler('rpc_data_load')\n"
+                            "end\n"
+                            "continue"
+                        )
+
+        bp2.commands = (
+                            "python\n"
+                            "from __main__ import breakpoint_handler\n"
+                            "breakpoint_handler('rpc_tx_complete')\n"
+                            "end\n"
+                            "continue"
+                        )
+        
         print("[+] Breakpoint callback registered successfully")
         
         # 6. 启动程序（首次运行）
@@ -241,6 +241,7 @@ def main():
         if rpc_socket:
             rpc_socket.close()
         print("[RPC] 服务端已关闭")
+        #gdb.execute("quit")
 
 if __name__ == "__main__":
     main()
