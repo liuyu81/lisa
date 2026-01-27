@@ -28,6 +28,7 @@
 #include "tensor_buffer.hpp"
 #include "npx_apis/shared/common/tensor_api_impl/tensor_mem_alloc.hpp"
 #include <cassert>
+#include <cstring>
 
 namespace tensor::v200 {
   //
@@ -626,7 +627,7 @@ namespace tensor::v200 {
 
       do {
           T value = it.read();
-          memcpy(write_ptr + bytes_written, &value, sizeof(T));
+          std::memcpy(write_ptr + bytes_written, &value, sizeof(T));
           bytes_written += sizeof(T);
           has_more = it.next();
       } while (has_more);
