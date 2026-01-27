@@ -99,6 +99,11 @@ const std::map<std::string, NpuFunc> npu_func_map = init_npu_func_map();
 void rpc_data_load(void) {
   printf("llama CPP rpc data load\n");
 
+  if(rpc_rx_data[0] == '\0') {
+    printf("llama CPP rpc data empty\n");
+    return;
+  }
+
   json rpc_request = json::parse(rpc_rx_data);
   std::string func_name = rpc_request["func"];
 
