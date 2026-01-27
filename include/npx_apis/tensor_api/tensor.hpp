@@ -597,6 +597,42 @@ namespace tensor::v200 {
       }
     } while (it.next());
   }
+  /**
+ * @brief 将 tensor_t 的内容序列化写入到指定内存地址。
+ * 
+ * 该函数使用 tensor_iterator_t 遍历张量，能够正确处理
+ * 经过 slice (切片)、transpose (转置) 或非连续内存的张量，
+ * 将其“压平”并连续写入到 dest 指向的内存中。
+ *
+ * @tparam T 数据类型
+ * @tparam R 张量的秩 (Rank)
+ * @tparam B Buffer 类型
+ * @param t 源张量 (引用)
+ * @param dest 目标内存地址 (void*)
+ * @return size_t 实际写入的字节数
+ */
+  template<typename T, size_t R, template<typename> class B = buffer_t>
+  size_t serialize_tensor_to_memory(const tensor_t<T, R, B>& t, void* dest) {
+      if (dest == nullptr) {
+          return 0;
+      }
+
+      // 使用 const 迭代器，它接受 const tensor_t&
+      const_tensor_iterator_t<T, R, B> it(t);
+
+      uint8_t* write_ptr = static_cast<uint8_t*>(dest);
+      size_t bytes_written = 0;
+      bool has_more = false;
+
+      do {
+          T value = it.read();
+          memcpy(write_ptr + bytes_written, &value, sizeof(T));
+          bytes_written += sizeof(T);
+          has_more = it.next();
+      } while (has_more);
+
+      return bytes_written;
+  }
 }
 
 //

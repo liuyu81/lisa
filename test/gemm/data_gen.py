@@ -17,7 +17,7 @@ DTYPE_OUTPUT = np.int32
 FILE_LEFT_MAT   = "left_mat.bin"   # Shape: (M, K)
 FILE_RIGHT_MAT  = "right_mat.bin"  # Shape: (K, N)
 FILE_GOLDEN     = "golden.bin"     # Shape: (M, N)
-FILE_OUTPUT     = "output.bin"     # 待验证的输出文件
+FILE_OUTPUT     = "output_xm.bin"     # 待验证的输出文件
 # ===========================================
 
 def save_tensor_f_order(tensor, filepath):
