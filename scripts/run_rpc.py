@@ -9,10 +9,14 @@ import json
 STDOUT_START = 0x30000000
 STDOUT_END = 0x30001000
 
+LLAMA_DATA_SIZE = 0x20000    # 128k
+
+LLAMA_DATA_RX_START = 0x10000000
+LLAMA_DATA_TX_START = LLAMA_DATA_RX_START + LLAMA_DATA_SIZE
+
 # RPC 服务端配置
 RPC_HOST = "0.0.0.0"  # 监听所有网卡
 RPC_PORT = 8972       # RPC 端口
-BUFFER_SIZE = 4096    # 数据缓冲区大小
 
 # 全局控制变量
 continue_loop = True
@@ -29,49 +33,26 @@ def clear_memory_range(start_addr, end_addr):
     inf.write_memory(start_addr, zeros)
 
 def write_data_to_rpc_rx_data(data):
-    """
-    将数据写入目标程序的 rpc_rx_data 数组
-    :param data: 要写入的字节数据
-    """
     try:
-        # 1. 获取 rpc_rx_data 数组的内存地址
-        addr_symbol = gdb.lookup_symbol('rpc_rx_data')[0]
-        if not addr_symbol:
-            raise Exception("未找到 rpc_rx_data 符号，请确认目标程序已加载且符号正确")
-        
-        rpc_rx_addr = addr_symbol.value().address
-        print(f"找到 rpc_rx_data 地址: {rpc_rx_addr}")
+        write_len = min(len(data), LLAMA_DATA_SIZE)
+        if write_len == 0:
+            print("no data write to rpc_rx_data")
+            return
 
-        # 2. 限制写入数据长度，防止缓冲区溢出
-        write_len = min(len(data), BUFFER_SIZE)
-        
-        # 3. 逐字节写入内存
-        for i in range(write_len):
-            # 计算当前字节的内存地址
-            current_addr = rpc_rx_addr + i
-            # 将单个字节写入对应内存地址
-            current_addr.assign(gdb.Value(data[i]))
+        inf = gdb.selected_inferior()  # 获取当前调试的目标进程/内核（inferior）
+        # 批量写入：起始地址 + 原始二进制数据 + 写入长度
+        inf.write_memory(LLAMA_DATA_RX_START, data[:write_len], write_len)
         
         print(f"成功写入 {write_len} 字节到 rpc_rx_data")
         
     except Exception as e:
         print(f"写入数据失败: {str(e)}")
 
-def read_rpc_rx_data_as_json(buffer_size=1024):
+def read_rpc_tx_data_as_json(buffer_size=1024):
     try:
-        # 1. Find the address of the rpc_rx_data variable
-        # Note: Adjust the lookup method if the variable is in a specific section or namespace
-        gdb.execute('set print elements 0', to_string=True)  # Do not limit output length
-        value = gdb.parse_and_eval('rpc_rx_data')
-        
-        # 2. Get the memory address of the variable
-        addr = int(value.address, 16)
-        print(f"rpc_rx_data address: 0x{addr:x}")
-        
-        # 3. Read raw data from memory
-        # Read BUFFER_SIZE bytes
+        # Read LLAMA_DATA_SIZE bytes
         inferior = gdb.selected_inferior()
-        memory_data = inferior.read_memory(addr, buffer_size)
+        memory_data = inferior.read_memory(LLAMA_DATA_TX_START, buffer_size)
         
         # 4. Convert to string (handle C-style strings, truncate at \0)
         # Method 1: Convert to bytes and find the position of the first \0
@@ -99,16 +80,38 @@ def read_rpc_rx_data_as_json(buffer_size=1024):
 
 # ==================== RPC response 处理函数 ====================
 def handle_rpc_response():
-    """处理客户端发送的RPC请求"""
-    print("\n[RPC] 收到客户端请求数据: ", data)
+    print("\n[RPC] handle_rpc_response")
     response = {"status": "success"}
     
-    response["data"] = read_rpc_rx_data_as_json(BUFFER_SIZE)
+    response["data"] = read_rpc_tx_data_as_json(LLAMA_DATA_SIZE)
     
-    # 返回JSON响应
-    return json.dumps(response).encode('utf-8')
-    # 发送响应给客户端
-    client_conn.sendall(response)
+    try:
+        # 1. 读取RPC数据并解析为JSON（捕获数据读取/解析异常）
+        data = read_rpc_tx_data_as_json(LLAMA_DATA_SIZE)
+        # 读取成功则更新响应为成功态，赋值数据
+        response["data"] = data
+        
+        # 2. JSON序列化+UTF-8编码（捕获序列化/编码异常）
+        response_bytes = json.dumps(response).encode('utf-8')
+        
+        # 3. 网络发送数据（捕获连接断开/发送失败等网络异常）
+        client_conn.sendall(response_bytes)
+        print("[RPC] 响应发送成功")
+    
+    except json.JSONDecodeError as e:
+        # 捕获JSON解析失败异常（如读取的原始数据非合法JSON格式）
+        response["status"] = f"JSON解析失败: {str(e)}"
+        print(f"[RPC 错误] {response['error']}")
+    
+    except OSError as e:
+        # 捕获网络相关异常（sendall失败、连接断开、端口异常等）
+        response["status"] = f"网络发送失败: {str(e)}"
+        print(f"[RPC 错误] {response['error']}")
+    
+    except Exception as e:
+        # 捕获其他所有未预期的异常（兜底，避免程序崩溃）
+        response["status"] = f"处理失败: {str(e)}"
+        print(f"[RPC 错误] {response['error']}")
 
 def rpc_server():
     """单线程RPC服务端，等待客户端连接和数据"""
@@ -118,15 +121,30 @@ def rpc_server():
         rpc_socket = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         rpc_socket.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         rpc_socket.bind((RPC_HOST, RPC_PORT))
-        rpc_socket.listen(1)  # 单线程只监听1个客户端
+        rpc_socket.listen(5)
         print(f"[RPC] 服务端启动，监听 {RPC_HOST}:{RPC_PORT}")
         
-        # 等待客户端连接（阻塞）
-        client_conn, client_addr = rpc_socket.accept()
-        print(f"[RPC] 客户端已连接: {client_addr}")
-        
+        while True:
+            try:
+                # 阻塞等待新的客户端连接
+                client_conn, client_addr = rpc_socket.accept()
+                print(f"[RPC] 新客户端已连接: {client_addr}")
+                
+            except KeyboardInterrupt:
+                # 捕获Ctrl+C，优雅退出
+                print("\n[RPC] 接收到退出信号，正在关闭服务端...")
+                break
+            except Exception as e:
+                #print(f"[RPC] 接受客户端连接时出错: {e}")
+                continue  # 出错后继续等待下一个连接
+                
     except Exception as e:
         print(f"[RPC] 服务端启动失败: {e}")
+    finally:
+        # 确保关闭服务端socket
+        if rpc_socket:
+            rpc_socket.close()
+            print("[RPC] 服务端已关闭")
 
 # ==================== 断点回调逻辑 ====================
 def breakpoint_handler(bp_location):
@@ -148,7 +166,7 @@ def breakpoint_handler(bp_location):
             print("\n=====================================")
             print("[+] rpc_data_load breakpoint, receive rpc data...")
             try:
-                data = client_conn.recv(BUFFER_SIZE)
+                data = client_conn.recv(LLAMA_DATA_SIZE)
                 if not data:
                     print("[RPC] 客户端断开连接")
                     client_conn.close()
@@ -157,7 +175,6 @@ def breakpoint_handler(bp_location):
                     # Write RPC rquest data
                     print(f"[RPC] rquest data write: {data}")
                     write_data_to_rpc_rx_data(data)
-                    print(f"[RPC] rquest data write")
             
             except socket.error as e:
                 print(f"[RPC] 通信错误: {e}")            
