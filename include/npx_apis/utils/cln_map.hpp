@@ -75,11 +75,11 @@ static void cfg_noc_x_y (int x=0, int y=0, uint64_t base=0, uint64_t size=0xE000
     cln_aux_read (LC_CLNR_DATA, size);
 }
 
-static void cfg_noc (uint64_t base=0, uint64_t size=0xE0000000) {
+static inline void cfg_noc (uint64_t base=0, uint64_t size=0xE0000000) {
     cfg_noc_x_y(0, 0, base, size);
 }
 //config local cluster SCM
-static void cfg_scm(uint64_t base=LC_CSM_BASE, uint64_t size=0x1000000/*16MB*/) {
+static inline void cfg_scm(uint64_t base=LC_CSM_BASE, uint64_t size=0x1000000/*16MB*/) {
 #ifdef RTL_DPI
     cout << hex << "scm : x= " << 0 << ", y=" << 0 << ", base=" << base << ", size=" << size << endl;
 #endif
@@ -102,7 +102,7 @@ static void cfg_scm(uint64_t base=LC_CSM_BASE, uint64_t size=0x1000000/*16MB*/) 
 }
 
 //config local ccm_<X> port, apeature <y>
-static void cfg_ccm_x_y (int x=0, int y=0, uint64_t base=LOCAL_CLST0_BASE, uint64_t size=0x400000){
+static inline void cfg_ccm_x_y (int x=0, int y=0, uint64_t base=LOCAL_CLST0_BASE, uint64_t size=0x400000){
 #ifdef RTL_DPI
     cout << hex << "ccm : x= " << x << ", y=" << y << ", base=" << base << ", size=" << size << endl;
 #endif
@@ -131,7 +131,7 @@ static void cfg_ccm_x_y (int x=0, int y=0, uint64_t base=LOCAL_CLST0_BASE, uint6
 }
 
 //config local cluster ccm
-static void cfg_ccm(uint64_t base=LOCAL_CLST0_BASE, uint64_t size=0x400000) { 
+static inline void cfg_ccm(uint64_t base=LOCAL_CLST0_BASE, uint64_t size=0x400000) {
     //ccm0 binds to L2 ARC
     //ccm1 binds to SL0
     //ccm2 .. SL1
@@ -148,7 +148,7 @@ static void cfg_ccm(uint64_t base=LOCAL_CLST0_BASE, uint64_t size=0x400000) {
     }
 }
 
-static void set_cfg_done_flag(){
+static inline void set_cfg_done_flag(){
    target_ptr = ( volatile unsigned int *) LC_CLNR_SCM_BCR_1;
 #ifdef RTL_ARC
     unsigned int read_value = *target_ptr;
@@ -157,7 +157,7 @@ static void set_cfg_done_flag(){
 #endif
 }
 
-static void cfg_system_map () {
+static inline void cfg_system_map () {
 // FIXME: CLN config interface pending
 //    cln_aux_read (LC_CLUSTER_BUILD, 0x20);
 //    cfg_noc(0x0,              0xE0000000);
@@ -166,7 +166,7 @@ static void cfg_system_map () {
 //    set_cfg_done_flag();
 }
 
-static void enable_cln_l1_clkg() {
+static inline void enable_cln_l1_clkg() {
   cln_aux_write(LC_GLOBAL_CLK_GATE_DIS, 0);
   cln_aux_read (LC_GLOBAL_CLK_GATE_DIS, 0);
 

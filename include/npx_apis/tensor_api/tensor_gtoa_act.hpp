@@ -161,10 +161,10 @@ namespace tensor::v200 {
 
   protected:
     // include implementation specific private members
-#include "tensor_gtoa_act_param_priv.hpp"
+#include "npx_apis/npu_act/common/tensor_api_impl/tensor_gtoa_act_param_priv.hpp"
   };
 
   // include implementation specific inline functions
-#include "tensor_gtoa_act_inline.hpp"
+#include "npx_apis/npu_act/common/tensor_api_impl/tensor_gtoa_act_inline.hpp"
 }
 #endif

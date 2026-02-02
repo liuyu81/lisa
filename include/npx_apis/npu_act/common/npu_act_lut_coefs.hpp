@@ -16,7 +16,7 @@
 #ifndef NPU_ACT_COMMON_NPU_ACT_LUT_COEFS_HPP_
 #define NPU_ACT_COMMON_NPU_ACT_LUT_COEFS_HPP_
 
-#include "tensor_basic_types.hpp"           // [NOLINT] [build/include_subdir]
+#include "npx_apis/tensor_api/tensor_basic_types.hpp"           // [NOLINT] [build/include_subdir]
 
 using namespace tensor::v200;
 

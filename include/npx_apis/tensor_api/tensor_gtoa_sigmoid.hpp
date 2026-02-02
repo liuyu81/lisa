@@ -60,7 +60,7 @@
 
 // include interface datatypes
 #include "tensor_gtoa_act.hpp"
-#include "npu_act_lib.hpp"
+#include "npx_apis/npu_act/common/npu_act_lib.hpp"
 
 
 //
@@ -122,10 +122,10 @@ namespace tensor::v200 {
   // include legacy interface
 #include "./legacy/tensor_gtoa_sigmoid_legacy.hpp"
 
-#include "tensor_gtoa_sigmoid_param_priv.hpp"
+#include "npx_apis/npu_act/common/tensor_api_impl/tensor_gtoa_sigmoid_param_priv.hpp"
   };
 
   // include implementation specific inline functions
-#include "tensor_gtoa_sigmoid_inline.hpp"
+#include "npx_apis/npu_act/common/tensor_api_impl/tensor_gtoa_sigmoid_inline.hpp"
 }
 #endif

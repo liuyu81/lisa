@@ -61,8 +61,8 @@
 
 // include interface datatypes
 #include "tensor_gtoa.hpp"
-#include "npu_act_lib.hpp"
-#include "npu_act_lut_coefs.hpp"
+#include "npx_apis/npu_act/common/npu_act_lib.hpp"
+#include "npx_apis/npu_act/common/npu_act_lut_coefs.hpp"
 
 //
 // All identifiers related to the tensor API go into namespace tensor::v200
@@ -90,6 +90,6 @@ namespace tensor::v200 {
     inline gtoa_lutini_params(const gtoa_lutini_params&)  = default;
   };
 
-#include "tensor_gtoa_lutini_inline.hpp"
+#include "npx_apis/npu_act/common/tensor_api_impl/tensor_gtoa_lutini_inline.hpp"
 }
 #endif
