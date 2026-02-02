@@ -22,7 +22,7 @@
 #ifndef NPU_ACT_COMMON_NPU_ACT_HLAPI_HPP_
 #define NPU_ACT_COMMON_NPU_ACT_HLAPI_HPP_
 
-#include "npu_hlapi.hpp"        // [NOLINT] [build/include_subdir]
+#include "npx_apis/shared/common/npu_hlapi.hpp"        // [NOLINT] [build/include_subdir]
 #include "npu_act_isa.hpp"      // [NOLINT] [build/include_subdir]
 
 

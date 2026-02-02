@@ -13,7 +13,7 @@
 /*************************************************************************/
 
 
-#include "npu_act_lut_coefs.hpp"    // [NOLINT] [build/include_subdir]
+#include "npx_apis/npu_act/common/npu_act_lut_coefs.hpp"    // [NOLINT] [build/include_subdir]
 
 // lookup-table coefficients
 // [0..7] are negative ranges

@@ -70,10 +70,15 @@ add_compile_options(
 
   $<$<CONFIG:Release>:-O2>
 
+  # +
   -fno-common
-  -fpermissive
   -Wall
   -Wextra
+
+  # -
+  # Remove those flags after fix all warning.
+  -fpermissive
+  -Wno-unused-parameter
 
   -ffunction-sections
   -fdata-sections

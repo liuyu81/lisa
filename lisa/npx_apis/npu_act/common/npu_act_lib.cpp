@@ -19,7 +19,7 @@
  *
  */
 
-#include "npu_act_lib.hpp"  // [NOLINT]
+#include "npx_apis/npu_act/common/npu_act_lib.hpp"
 
 namespace npu_act::uc::v200 {
 
@@ -3503,7 +3503,7 @@ void init_pad(act_hlapi_t& h, bool keepint) {
 // MLI functions
 //
 #if NPU_MLI_TAPI_EN
-#include "./mli/npu_mli_act_lib.cpp"
+#include "npx_apis/npu_act/common/mli/npu_mli_act_lib.cpp"
 #endif
 
 }  // namespace npu_act::uc::v200

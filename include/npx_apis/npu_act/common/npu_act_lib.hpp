@@ -23,7 +23,7 @@
 #define NPU_ACT_COMMON_NPU_ACT_LIB_HPP_
 
 #include "npu_act_hlapi.hpp"      // [NOLINT] [build/include_subdir]
-#include "tensor_gtoa_types.hpp"
+#include "npx_apis/npu_act/common/tensor_api_impl/tensor_gtoa_types.hpp"
 
 //
 // some macros to make code more readable

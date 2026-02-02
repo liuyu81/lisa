@@ -18,7 +18,7 @@
  * File defining singleton tensor API configuration object static members
  *
  */
-#include "tensor_hw_config.hpp"
+#include "npx_apis/tensor_api/tensor_hw_config.hpp"
 
 
 namespace tensor::v200 {

@@ -162,7 +162,7 @@ private:
 };
 
 
-void gemm(tensor_t<ixpix_t, 5, buffer_t> left, buffer_t<coef_t> right, tensor_t<ixacc_t, 6, buffer_t> output){
+static inline void gemm(tensor_t<ixpix_t, 5, buffer_t> left, buffer_t<coef_t> right, tensor_t<ixacc_t, 6, buffer_t> output){
     Gemm gemm = Gemm(left, right, output);
     conv_rt hlapi = gemm.gen_hlapi();
     // hlapi_dumper dumper;
@@ -170,7 +170,7 @@ void gemm(tensor_t<ixpix_t, 5, buffer_t> left, buffer_t<coef_t> right, tensor_t<
     run_conv_hlapi(hlapi);
 }
 
-size_t serialize_gemm_output_tensor_to_memory(tensor_t<ixacc_t, 6, buffer_t> output, void * dest){
+static inline size_t serialize_gemm_output_tensor_to_memory(tensor_t<ixacc_t, 6, buffer_t> output, void * dest){
     size_t real_output_size = tensor::v200::serialize_tensor_to_memory(output.slice({0, 0, 0, 0, 0, 0}, {1, 1, 1, 1, 1, 4}), dest);
     return real_output_size;
 }

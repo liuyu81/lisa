@@ -67,7 +67,7 @@
 // Include implementation specific data structures
 //
 ///////////////////////////////////////////////////////////////////////////////////////////////
-#include "tensor_gtoa_types.hpp"
+#include "npx_apis/npu_act/common/tensor_api_impl/tensor_gtoa_types.hpp"
 
 constexpr uint8_t  kPreScaleOneShiftBias =  31;
 constexpr uint8_t  kPreScaleShiftBias    =  33;
@@ -138,7 +138,7 @@ class gtoa_params {
 
  protected:
   // input parameters
-#include "tensor_gtoa_param_priv.hpp"
+#include "npx_apis/npu_act/common/tensor_api_impl/tensor_gtoa_param_priv.hpp"
 };
 
 
@@ -322,7 +322,7 @@ class gtoa_rt {
 
  protected:
   // include implementation specific private members
-#include "tensor_gtoa_rt_priv.hpp"
+#include "npx_apis/npu_act/common/tensor_api_impl/tensor_gtoa_rt_priv.hpp"
 };
 
 // list object for gtoa_rt objects
@@ -337,7 +337,7 @@ class gtoa_rt_list {
   // execute the list of descriptors
   void execute();
   // include implementation specific private members
-#include "tensor_gtoa_rt_list_priv.hpp"
+#include "npx_apis/npu_act/common/tensor_api_impl/tensor_gtoa_rt_list_priv.hpp"
 };
 
 //
@@ -346,6 +346,6 @@ class gtoa_rt_list {
 gtoa_rt* create(mem_alloc_t& al, gtoa_params_impl_main& p);
   
 // include implementation specific inline functions
-#include "tensor_gtoa_inline.hpp"
+#include "npx_apis/npu_act/common/tensor_api_impl/tensor_gtoa_inline.hpp"
 }
 #endif

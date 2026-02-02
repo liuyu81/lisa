@@ -23,7 +23,7 @@
 #ifndef TENSOR_GTOA_TYPES_INCLUDED
 #define TENSOR_GTOA_TYPES_INCLUDED
 
-#include "npu_act_hlapi.hpp"
+#include "npx_apis/npu_act/common/npu_act_hlapi.hpp"
 namespace npu_act::uc::v200 {
   // WA to see the new namespace
 }
