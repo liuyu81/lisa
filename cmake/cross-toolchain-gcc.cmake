@@ -32,6 +32,7 @@ find_program(CMAKE_OBJDUMP ${_prefix-}objdump)
 find_program(CMAKE_NM ${_prefix-}nm)
 find_program(CMAKE_LD ${_prefix-}ld)
 find_program(CMAKE_AR ${_prefix-}ar)
+find_program(CMAKE_GDB ${_prefix-}gdb)
 
 
 set(CMAKE_FIND_ROOT_PATH_MODE_PROGRAM NEVER)
