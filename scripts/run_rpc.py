@@ -48,28 +48,20 @@ def write_data_to_rpc_rx_data(data):
     except Exception as e:
         print(f"写入数据失败: {str(e)}")
 
-def read_rpc_tx_data_as_json(buffer_size=1024):
+# ==================== RPC response 处理函数 ====================
+def handle_rpc_response():
+    #print("\n[RPC] handle_rpc_response")
     try:
         # Read LLAMA_DATA_SIZE bytes
         inferior = gdb.selected_inferior()
-        memory_data = inferior.read_memory(LLAMA_DATA_TX_START, buffer_size)
-        
-        # 4. Convert to string (handle C-style strings, truncate at \0)
-        # Method 1: Convert to bytes and find the position of the first \0
-        byte_data = bytes(memory_data)
-        null_pos = byte_data.find(b'\x00')
-        if null_pos != -1:
-            byte_data = byte_data[:null_pos]
-        
-        # Convert to string (handle possible encoding issues)
-        try:
-            json_str = byte_data.decode('utf-8')
-        except UnicodeDecodeError:
-            # Try other encodings
-            json_str = byte_data.decode('latin-1')
-        
-        print(f"Raw string read: {json_str}")
-        return json_str
+        data_len = inferior.read_memory(LLAMA_DATA_TX_START, 4)
+        data_len_int = int.from_bytes(bytes(data_len), byteorder='little', signed=True)
+        print(f"data_len_int:{data_len_int}")
+        if data_len_int <= 0:
+            print(f"date len invalid")
+            return None
+        memory_data = inferior.read_memory(LLAMA_DATA_TX_START + 4, data_len_int)
+        #print(f"rpc response data: {memory_data}")
             
     except gdb.error as e:
         print(f"GDB operation error: {e}")
@@ -77,41 +69,18 @@ def read_rpc_tx_data_as_json(buffer_size=1024):
     except Exception as e:
         print(f"Unknown error: {e}")
         return None
-
-# ==================== RPC response 处理函数 ====================
-def handle_rpc_response():
-    print("\n[RPC] handle_rpc_response")
-    response = {"status": "success"}
-    
-    response["data"] = read_rpc_tx_data_as_json(LLAMA_DATA_SIZE)
     
     try:
-        # 1. 读取RPC数据并解析为JSON（捕获数据读取/解析异常）
-        data = read_rpc_tx_data_as_json(LLAMA_DATA_SIZE)
-        # 读取成功则更新响应为成功态，赋值数据
-        response["data"] = data
-        
-        # 2. JSON序列化+UTF-8编码（捕获序列化/编码异常）
-        response_bytes = json.dumps(response).encode('utf-8')
-        
-        # 3. 网络发送数据（捕获连接断开/发送失败等网络异常）
-        client_conn.sendall(response_bytes)
+        client_conn.sendall(memory_data)
         print("[RPC] 响应发送成功")
-    
-    except json.JSONDecodeError as e:
-        # 捕获JSON解析失败异常（如读取的原始数据非合法JSON格式）
-        response["status"] = f"JSON解析失败: {str(e)}"
-        print(f"[RPC 错误] {response['error']}")
     
     except OSError as e:
         # 捕获网络相关异常（sendall失败、连接断开、端口异常等）
-        response["status"] = f"网络发送失败: {str(e)}"
-        print(f"[RPC 错误] {response['error']}")
+        print(f"[RPC 错误]")
     
     except Exception as e:
         # 捕获其他所有未预期的异常（兜底，避免程序崩溃）
-        response["status"] = f"处理失败: {str(e)}"
-        print(f"[RPC 错误] {response['error']}")
+        print(f"[RPC 错误]")
 
 def rpc_server():
     """单线程RPC服务端，等待客户端连接和数据"""
@@ -173,14 +142,14 @@ def breakpoint_handler(bp_location):
                     client_conn = None
                 else:
                     # Write RPC rquest data
-                    print(f"[RPC] rquest data write: {data}")
+                    #print(f"[RPC] rquest data write: {data}")
                     write_data_to_rpc_rx_data(data)
             
             except socket.error as e:
                 print(f"[RPC] 通信错误: {e}")            
         elif bp_location == "rpc_tx_complete":
-            print("\n=====================================")
-            print("[+] rpc_tx_complete breakpoint, send response...")
+            #print("\n=====================================")
+            #print("[+] rpc_tx_complete breakpoint, send response...")
             handle_rpc_response()
             
     except Exception as e:

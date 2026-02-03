@@ -1,3 +1,3 @@
 lisa_executable(
-  llamacpp llamacpp.cc
+  llamacpp llamacpp.cc serialize.cc
 )
