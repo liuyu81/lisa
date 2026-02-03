@@ -118,10 +118,10 @@ SECTIONS {
     . = __stack_end;
     . = ALIGN(64);
     __heap_size = HEAP_SIZE;
-    __heap_size = ALIGN(64);
 
     __heap_start = .;
     . += __heap_size;
+    . = ALIGN(64);
     __heap_end = .;
 
     PROVIDE(__heap_start = __heap_start);

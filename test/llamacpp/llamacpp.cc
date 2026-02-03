@@ -6,14 +6,10 @@
  */
 
 #include <stdio.h>
-#include "json.hpp"
 #include "serialize.h"
 
 #define CONFIG_LLAMA_RX_ADDRESS (0x10000000UL)
 #define CONFIG_LLAMA_TX_ADDRESS (0x10020000UL)
-
-using json = nlohmann::json;
-#define BUFFER_SIZE 1024
 
 using NpuFunc = void (*)(FloatArrayMsg *);
 
@@ -21,27 +17,6 @@ struct NpuFuncEntry {
     char func_name[MAX_FUNC_NAME_LEN];
     NpuFunc     func_ptr;
 };
-
-std::string float_to_hex_str(float f) {
-    uint8_t* bytes = reinterpret_cast<uint8_t*>(&f);
-    std::stringstream ss;
-    for (int i = 0; i < 4; ++i) {
-        ss << std::hex << std::setw(2) << std::setfill('0') << static_cast<int>(bytes[i]);
-    }
-    return ss.str();
-}
-
-float hex_str_to_float(const std::string& hex_str) {
-    assert(hex_str.length() == 8 && "Invalid hex string length for float!");
-
-    uint8_t bytes[4] = {0};
-    for (int i = 0; i < 4; ++i) {
-        std::string byte_str = hex_str.substr(i * 2, 2);
-        bytes[i] = static_cast<uint8_t>(std::stoul(byte_str, nullptr, 16));
-    }
-    
-    return *reinterpret_cast<float*>(bytes);
-}
 
 void rpc_tx_complete(void) {
   printf("rpc tx data sent completely\n");
@@ -81,23 +56,6 @@ void rpc_data_send(float* data, char* func, uint32_t n) {
   free(send_buf);
   free_float_array_msg(&send_msg);
   free(data);
-  rpc_tx_complete();
-}
-
-void rpc_err_send(const std::string& cause) {
-  json response;
-  response["type"] = "error";
-  response["payload"] = cause;
-
-  std::string json_str = response.dump();
-  if (json_str.length() >= BUFFER_SIZE) {
-    printf("rpc tx data overflow\n");
-    return;
-  }
-
-  /* memset(rpc_tx_data, 0, BUFFER_SIZE);
-  json_str.copy(rpc_tx_data, json_str.length(), 0);
-  rpc_tx_data[json_str.length()] = '\0'; */
   rpc_tx_complete();
 }
 
@@ -159,12 +117,11 @@ int main() {
 
   printf("llama CPP npu backend start\n");
 
-  memset((void *)CONFIG_LLAMA_RX_ADDRESS, 0x0, BUFFER_SIZE);
+  memset((void *)CONFIG_LLAMA_RX_ADDRESS, 0x0, BUF_SIZE);
 
   while (true)
   {
     rpc_data_load();
-    memset((void *)CONFIG_LLAMA_RX_ADDRESS, 0x0, BUFFER_SIZE);
   }
   
   return 0;
