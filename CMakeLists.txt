@@ -33,6 +33,8 @@ set(
   CACHE STRING "Specify the target platform (e.g. FPGA, ASIC, SIM)"
 )
 
+include(${CMAKE_EXT_DIR}/extension.cmake)
+
 project(lisa CXX ASM C)
 add_compile_definitions(RTL_ARC)
 set(CMAKE_CXX_STANDARD 20)
@@ -90,4 +92,7 @@ set(CONFIG_LDSCRIPT ${LISA_ROOT_DIR}/src/arch/riscv/lds/lisa_kernel.ld)
 
 add_subdirectory(runtime)
 add_subdirectory(lisa)
+
+enable_testing()
+include(${CMAKE_EXT_DIR}/test_extension.cmake)
 add_subdirectory(test)

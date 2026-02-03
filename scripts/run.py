@@ -19,7 +19,7 @@ mem_bases = {
 
 def load_files_to_mem_by_yaml(yaml_path):
 
-    yaml_dir_path = os.path.dirname(yaml_path)
+    # yaml_dir_path = os.path.dirname(yaml_path)
 
     with open(yaml_path, 'r', encoding='utf-8') as f:
         config = yaml.safe_load(f)
@@ -33,7 +33,8 @@ def load_files_to_mem_by_yaml(yaml_path):
             continue
             
         dst_addr = base_addr + input_item['addr_offset']
-        filepath = os.path.join(yaml_dir_path, input_item['file'])
+        # filepath = os.path.join(yaml_dir_path, input_item['file'])
+        filepath = input_item['file']
         
         if not os.path.exists(filepath):
             print(f"Error: Input file {filepath} not found")
@@ -63,7 +64,7 @@ def clear_output_mem_by_yaml(yaml_path):
 
 def dump_files_by_yaml(yaml_path):
     
-    yaml_dir_path = os.path.dirname(yaml_path)
+    # yaml_dir_path = os.path.dirname(yaml_path)
 
     with open(yaml_path, 'r', encoding='utf-8') as f:
         config = yaml.safe_load(f)
@@ -72,8 +73,9 @@ def dump_files_by_yaml(yaml_path):
         base_addr = mem_bases.get(output_item['at'].lower())
         start_addr = base_addr + output_item['addr_offset']
         end_addr = start_addr + output_item['size']
-        filepath = os.path.join(yaml_dir_path, output_item['file'])
-        
+        #  filepath = os.path.join(yaml_dir_path, output_item['file'])
+        filepath = output_item['file']
+
         print(f"[*] Dumping {hex(start_addr)}--{hex(end_addr)} to {filepath}")
         gdb.execute(f"dump memory {filepath} {start_addr} {end_addr}")
 
@@ -99,22 +101,22 @@ def main():
 
         # 清空标准输出
         clear_memory_range(STDOUT_START, STDOUT_END)
-        
+
         # 加载 ELF
         print("[*] Loading ELF to target...")
         gdb.execute("load")
-        
+
         if yaml_path: 
             load_files_to_mem_by_yaml(yaml_path) # 写入输入数据
             clear_output_mem_by_yaml(yaml_path) # 目标输出内存全写0，避免和上次结果混淆
         
         # 设置断点
         gdb.Breakpoint("exit")
-        
+
         # 运行
         print("[*] Running until exit...")
         gdb.execute("continue")
-        
+
         if yaml_path:  # 运行到断点后执行 Dump
             print("[*] Write finished. Dumping memory...")
             dump_files_by_yaml(yaml_path)
@@ -125,7 +127,7 @@ def main():
         gdb.execute('shell strings mem.bin')
         os.remove('mem.bin')
         print('----------------------------------------------------')
-        
+
     except gdb.error as e:
         print(f"GDB Runtime Error: {e}")
     finally:

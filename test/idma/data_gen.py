@@ -76,6 +76,7 @@ def verify_mode():
         print(f"  第一个不一致 Offset: {diff_idx}")
         print(f"  Golden: {golden_bytes[diff_idx]:02x}")
         print(f"  Output: {check_bytes[diff_idx]:02x}")
+        assert False
 
 if __name__ == "__main__":
     if len(sys.argv) < 2:
