@@ -128,7 +128,7 @@ int deserialize(const uint8_t *bin_data, FloatArrayMsg *msg) {
     // Allocate 2D array for float data (first level)
     msg->float_arrays = (float **)malloc(msg->arr_count * sizeof(float *));
     if (msg->arr_lens == NULL || msg->float_arrays == NULL) {
-        printf("deserialize: Malloc failed for array len/data\n");
+        printf("deserialize: Malloc failed for array len/data %ld,%ld\n", msg->arr_count, msg->arr_count);
         free_float_array_msg(msg); // Free already allocated memory
         return -1;
     }
@@ -148,7 +148,7 @@ int deserialize(const uint8_t *bin_data, FloatArrayMsg *msg) {
         // Allocate memory for current float array data
         msg->float_arrays[i] = (float *)malloc(msg->arr_lens[i] * sizeof(float));
         if (msg->float_arrays[i] == NULL) {
-            printf("deserialize: Malloc failed for array %ld data\n", i);
+            printf("deserialize: Malloc failed for array %ld data %ld\n", i, msg->arr_lens[i]);
             free_float_array_msg(msg);
             return -1;
         }

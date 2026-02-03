@@ -43,7 +43,7 @@ def write_data_to_rpc_rx_data(data):
         # 批量写入：起始地址 + 原始二进制数据 + 写入长度
         inf.write_memory(LLAMA_DATA_RX_START, data[:write_len], write_len)
         
-        print(f"成功写入 {write_len} 字节到 rpc_rx_data")
+        #print(f"成功写入 {write_len} 字节到 rpc_rx_data")
         
     except Exception as e:
         print(f"写入数据失败: {str(e)}")
@@ -56,7 +56,7 @@ def handle_rpc_response():
         inferior = gdb.selected_inferior()
         data_len = inferior.read_memory(LLAMA_DATA_TX_START, 4)
         data_len_int = int.from_bytes(bytes(data_len), byteorder='little', signed=True)
-        print(f"data_len_int:{data_len_int}")
+        #print(f"data_len_int:{data_len_int}")
         if data_len_int <= 0:
             print(f"date len invalid")
             return None
@@ -72,7 +72,7 @@ def handle_rpc_response():
     
     try:
         client_conn.sendall(memory_data)
-        print("[RPC] 响应发送成功")
+        #print("[RPC] 响应发送成功")
     
     except OSError as e:
         # 捕获网络相关异常（sendall失败、连接断开、端口异常等）
@@ -97,7 +97,7 @@ def rpc_server():
             try:
                 # 阻塞等待新的客户端连接
                 client_conn, client_addr = rpc_socket.accept()
-                print(f"[RPC] 新客户端已连接: {client_addr}")
+                #print(f"[RPC] 新客户端已连接: {client_addr}")
                 
             except KeyboardInterrupt:
                 # 捕获Ctrl+C，优雅退出
@@ -118,13 +118,6 @@ def rpc_server():
 # ==================== 断点回调逻辑 ====================
 def breakpoint_handler(bp_location):
     global continue_loop, client_conn
-    # 打印标准输出
-    gdb.execute(f'dump memory mem.bin {STDOUT_START} {STDOUT_END}')
-    print('----------------------------------------------------')
-    gdb.execute('shell strings mem.bin')
-    os.remove('mem.bin')
-    print('----------------------------------------------------')
-    clear_memory_range(STDOUT_START, STDOUT_END)
 
     try:
         if not client_conn:
@@ -132,7 +125,7 @@ def breakpoint_handler(bp_location):
             return
 
         if bp_location == "rpc_data_load":
-            print("\n=====================================")
+            #print("\n=====================================")
             print("[+] rpc_data_load breakpoint, receive rpc data...")
             try:
                 data = client_conn.recv(LLAMA_DATA_SIZE)
@@ -227,7 +220,15 @@ def main():
         if rpc_socket:
             rpc_socket.close()
         print("[RPC] 服务端已关闭")
-        #gdb.execute("quit")
+        
+        # 打印标准输出
+        gdb.execute(f'dump memory mem.bin {STDOUT_START} {STDOUT_END}')
+        print('----------------------------------------------------')
+        gdb.execute('shell strings mem.bin')
+        os.remove('mem.bin')
+        print('----------------------------------------------------')
+        clear_memory_range(STDOUT_START, STDOUT_END)
+        gdb.execute("quit")
 
 if __name__ == "__main__":
     main()
