@@ -10,7 +10,6 @@ int main(int argc, char const *argv[])
     /* 准备encode_weights用到的参数 
     src_weights: 0x0到0x800 2048个int8
     dst_weights: 0x800到0x1000 2048个int8
-    xmalloc: 用于encode_weights内部分配内存，从dst_weights开始，全部xm都可用
     卷积参数：
         输入fm: b,w,h,c = [1, 1, 1, 32]
         卷积核: NI,NO,w,h = [32, 64, 1, 1] fshp: w, h, d = [1, 1, 1]

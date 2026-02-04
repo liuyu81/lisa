@@ -1,31 +1,46 @@
 #pragma once
 #include "gemm.h"
-
+#include <math.h>
 
 using namespace tensor::v200;
 using namespace npu;
+
 // 2D 矩阵乘法: [M, K] * [K, N] -> [M, N]
 template<typename T, template<typename> class B>
-void matmul_2d(const tensor_t<T, 2, B>& input, const tensor_t<T, 2, B>& weights, tensor_t<T, 2, B>& output){
-    /*
-       M: 图像的高度H
-       K: 输入通道数Cin
-       N: 输出通道数Cout
-       batch和输入w都是1，卷积核1x1，输出w = 1，输出h = M
-    */
+tensor_t<acc_t, 4, B> matmul_2d(const tensor_t<T, 2, B>& left, const tensor_t<coef_t, 2, B>& right, B<acc_t>& output_buffer) {
+    // 1. 维度提取
+    aoffset_t K = left.dims[0];
+    aoffset_t M = left.dims[1];
+    aoffset_t N = right.dims[0];
 
-    // // 首先提取出M，K，N
-    // aoffset_t M = input.dims[0];
-    // aoffset_t K = input.dims[1];
-    // aoffset_t N = output.dims[1];
-    // assert(K == output.dims[0]); // K必须相同
-    // /* 创建conv2d对象，进行维度映射
-    //   feature map: B = 1, W = 1, H = M, C = K
-    //   weights: kernel_size = 1, stride = 1, dilation = 1, Cin = K, Cout = N */
-    // aoffset_t Cin = K, Cout = N, W = 1, H = M, kernel_size = 1, stride = 1, dilation = 1;
-    // Conv2d conv2d = Conv2d(Cin, Cout, {W, H}, kernel_size, stride, dilation, 0);
-    // conv_rt cv = conv2d.gen_hlapi(input.ptr, weights.ptr, nullptr, output.ptr);
-    // run_conv_hlapi(cv);
+    // 2. 输入处理 (不变) -> [Ci, 1, M, 1, 1]
+    aoffset_t Ci = K / ISIZE;
+    B<ixpix_t> vec_left_buf(reinterpret_cast<ixpix_t*>(left.get_base()), left.get_buffer().get_size() / ISIZE);
+    tensor_t<ixpix_t, 5, B> fm(vec_left_buf, {Ci, 1, M, 1, 1});
+
+    // 3. 准备输出视图 (关键变化)
+    // 这里的 output_buffer 是用户提供的原始内存。
+    // 我们需要临时把它看作 ixacc_t (向量) 的 Buffer 传给硬件。
+    
+    // 硬件需要的维度: W=M (映射), Co=N/VSIZE
+    aoffset_t co = N / ISIZE;
+    aoffset_t m_div = M / VSIZE;
+    
+    // 强制转换 buffer 类型给 gemm 使用
+    B<ixacc_t> vec_out_buf(
+        reinterpret_cast<ixacc_t*>(output_buffer.get_base()), 
+        output_buffer.get_size() / (sizeof(ixacc_t) / sizeof(acc_t))
+    );
+
+    // 6D 视图传给 Gemm: [VSIZE][onn/msb/lsb][H][W/VSIZE][D][co]
+    tensor_t<ixacc_t, 6, B> hw_out(vec_out_buf, {VSIZE, 1, 1, m_div, 1, co});
+
+    // 4. 执行计算 (直接写入用户的 output_buffer)
+    // 物理写入顺序: 先写满一列 M (W维度)，再切到下一列 Co
+    gemm(fm, right.get_buffer(), hw_out);
+
+    tensor_t<acc_t, 4, B> physical_tensor(output_buffer, {ISIZE, M / ISIZE, ISIZE, co});
+    return physical_tensor;
 }
 
 // 3D 矩阵乘法: [Batch, M, K] * [Batch, K, N] -> [Batch, M, N]

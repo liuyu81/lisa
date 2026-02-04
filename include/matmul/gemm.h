@@ -30,7 +30,7 @@ public:
     {
         // [ci][grp][W][H][D]
         aoffset_t in_depth = left.dims[4], in_height = left.dims[3], in_width = left.dims[2], in_grp = left.dims[1], in_channel = left.dims[0];
-        // [C][D][W/VSIZE][H][onn/msb/lsb][VSIZE]
+        // [VSIZE][onn/msb/lsb][H][W/VSIZE][D][co]
         aoffset_t out_channel = output.dims[5] * ISIZE, out_depth = output.dims[4], out_w_div_vsize = output.dims[3], out_height = output.dims[2];
         assert(output.dims[1] == 1); // onn = 1
         assert(output.dims[0] == 8); // VSIZE = 8
@@ -38,7 +38,8 @@ public:
         // 设置卷积参数
         NI = in_channel * ISIZE;
         NO = out_channel;
-        oshp = {out_w_div_vsize, out_height, out_depth};
+        aoffset_t wo = (aoffset_t)(out_w_div_vsize * VSIZE);
+        oshp = {wo, out_height, out_depth};
         fshp = {1, 1, 1}; // 默认使用1x1x1的卷积
         sshp = {1, 1, 1}; // 默认步长都是1
         dshp = {1, 1, 1}; // 默认没有扩张
