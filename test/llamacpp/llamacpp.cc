@@ -11,7 +11,7 @@
 #define CONFIG_LLAMA_RX_ADDRESS (0x10000000UL)
 #define CONFIG_LLAMA_TX_ADDRESS (0x10020000UL)
 
-using NpuFunc = void (*)(FloatArrayMsg *);
+using NpuFunc = void (*)(NpuRpcData *);
 
 struct NpuFuncEntry {
     char func_name[MAX_FUNC_NAME_LEN];
@@ -19,26 +19,26 @@ struct NpuFuncEntry {
 };
 
 void rpc_tx_complete(void) {
-  printf("rpc tx data sent completely\n");
+  //printf("rpc tx data sent completely\n");
 }
 
 void rpc_data_send(float* data, char* func, uint32_t n) {
-  FloatArrayMsg send_msg;
+  NpuRpcData send_msg;
   memset(&send_msg, 0, sizeof(send_msg));
   strncpy(send_msg.func_name, func, MAX_FUNC_NAME_LEN); 
   send_msg.arr_count = 1;
 
   send_msg.arr_lens = (uint32_t *)malloc(send_msg.arr_count * sizeof(uint32_t));
-  send_msg.float_arrays = (float **)malloc(send_msg.arr_count * sizeof(float *));
-  if (send_msg.arr_lens == NULL || send_msg.float_arrays == NULL) {
+  send_msg.data_arrays = (float **)malloc(send_msg.arr_count * sizeof(float *));
+  if (send_msg.arr_lens == NULL || send_msg.data_arrays == NULL) {
       printf("%s: Malloc failed for send message\n", __func__);
       free(data);
       return;
   }
 
   send_msg.arr_lens[0] = n;
-  send_msg.float_arrays[0] = (float *)malloc(n * sizeof(float));
-  memcpy(send_msg.float_arrays[0], data, n * sizeof(float));
+  send_msg.data_arrays[0] = (float *)malloc(n * sizeof(float));
+  memcpy(send_msg.data_arrays[0], data, n * sizeof(float));
 
   uint8_t *send_buf = NULL;
   int send_len = serialize(&send_msg, &send_buf);
@@ -59,7 +59,7 @@ void rpc_data_send(float* data, char* func, uint32_t n) {
   rpc_tx_complete();
 }
 
-void npu_add_f32(FloatArrayMsg* rpc_request) {
+void npu_add_f32(NpuRpcData* rpc_request) {
   //printf("%s\n", __func__);
     
   if(rpc_request->arr_count != 2) {
@@ -80,8 +80,8 @@ void npu_add_f32(FloatArrayMsg* rpc_request) {
   }
 
   for(uint32_t i = 0; i < n; i++){
-    float a = rpc_request->float_arrays[0][i];
-    float b = rpc_request->float_arrays[1][i];
+    float a = rpc_request->data_arrays[0][i];
+    float b = rpc_request->data_arrays[1][i];
     out[i] = a + b;
     //printf("%s: out:%f, a:%f, b:%f\n", __func__, out[i], a, b);
   }
@@ -94,8 +94,8 @@ struct NpuFuncEntry npu_entry[] = {
 };
 
 void rpc_data_load(void) {
-  printf("llama CPP rpc data load\n");
-  FloatArrayMsg recv_msg;
+  //printf("llama CPP rpc data load\n");
+  NpuRpcData recv_msg;
 
   if (deserialize((uint8_t *)CONFIG_LLAMA_RX_ADDRESS, &recv_msg) != 0) {
       printf("Deserialization failed for client\n");

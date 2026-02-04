@@ -27,10 +27,10 @@ uint32_t my_ntohl(uint32_t net_int32) {
 }
 
 // Serialization core function
-int serialize(const FloatArrayMsg *msg, uint8_t **out_buf) {
+int serialize(const NpuRpcData *msg, uint8_t **out_buf) {
     // Step 1: Validate input parameters
     if (msg == NULL || out_buf == NULL || msg->arr_count == 0 || 
-        msg->arr_lens == NULL || msg->float_arrays == NULL || 
+        msg->arr_lens == NULL || msg->data_arrays == NULL || 
         strlen(msg->func_name) == 0 || strlen(msg->func_name) > MAX_FUNC_NAME_LEN) {
         printf("serialize: Invalid input parameters\n");
         return -1;
@@ -42,7 +42,7 @@ int serialize(const FloatArrayMsg *msg, uint8_t **out_buf) {
     
     // Add length for each array: 4B(len) + n×4B(float data)
     for (uint32_t i = 0; i < msg->arr_count; i++) {
-        if (msg->arr_lens[i] == 0 || msg->float_arrays[i] == NULL) {
+        if (msg->arr_lens[i] == 0 || msg->data_arrays[i] == NULL) {
             printf("serialize: Array %ld is empty (invalid length)\n", i);
             return -1;
         }
@@ -81,7 +81,7 @@ int serialize(const FloatArrayMsg *msg, uint8_t **out_buf) {
         // Subfield 2: Float array data (each float → network byte order)
         for (uint32_t j = 0; j < msg->arr_lens[i]; j++) {
             // Convert float to uint32_t for byte order conversion (IEEE 754 memory layout)
-            uint32_t float_val = my_htonl(*(uint32_t *)&(msg->float_arrays[i][j]));
+            uint32_t float_val = my_htonl(*(uint32_t *)&(msg->data_arrays[i][j]));
             memcpy(p, &float_val, FLOAT_BYTES);
             p += FLOAT_BYTES;
         }
@@ -91,7 +91,7 @@ int serialize(const FloatArrayMsg *msg, uint8_t **out_buf) {
 }
 
 // Deserialization core function
-int deserialize(const uint8_t *bin_data, FloatArrayMsg *msg) {
+int deserialize(const uint8_t *bin_data, NpuRpcData *msg) {
     // Step1: Validate input parameters
     if (bin_data == NULL || msg == NULL) {
         printf("deserialize: Invalid input parameters\n");
@@ -99,7 +99,7 @@ int deserialize(const uint8_t *bin_data, FloatArrayMsg *msg) {
     }
 
     // Initialize msg to zero (avoid garbage value)
-    memset(msg, 0, sizeof(FloatArrayMsg));
+    memset(msg, 0, sizeof(NpuRpcData));
     uint32_t ptr = 0; // Byte offset pointer for parsing
 
     // Step2: Parse Field1: Function name length (1B)
@@ -126,8 +126,8 @@ int deserialize(const uint8_t *bin_data, FloatArrayMsg *msg) {
     // Allocate array for storing each array's length
     msg->arr_lens = (uint32_t *)malloc(msg->arr_count * sizeof(uint32_t));
     // Allocate 2D array for float data (first level)
-    msg->float_arrays = (float **)malloc(msg->arr_count * sizeof(float *));
-    if (msg->arr_lens == NULL || msg->float_arrays == NULL) {
+    msg->data_arrays = (float **)malloc(msg->arr_count * sizeof(float *));
+    if (msg->arr_lens == NULL || msg->data_arrays == NULL) {
         printf("deserialize: Malloc failed for array len/data %ld,%ld\n", msg->arr_count, msg->arr_count);
         free_float_array_msg(msg); // Free already allocated memory
         return -1;
@@ -146,8 +146,8 @@ int deserialize(const uint8_t *bin_data, FloatArrayMsg *msg) {
         }
 
         // Allocate memory for current float array data
-        msg->float_arrays[i] = (float *)malloc(msg->arr_lens[i] * sizeof(float));
-        if (msg->float_arrays[i] == NULL) {
+        msg->data_arrays[i] = (float *)malloc(msg->arr_lens[i] * sizeof(float));
+        if (msg->data_arrays[i] == NULL) {
             printf("deserialize: Malloc failed for array %ld data %ld\n", i, msg->arr_lens[i]);
             free_float_array_msg(msg);
             return -1;
@@ -158,7 +158,7 @@ int deserialize(const uint8_t *bin_data, FloatArrayMsg *msg) {
             uint32_t float_val_be;
             memcpy(&float_val_be, bin_data + ptr, FLOAT_BYTES);
             // Convert back to float (network → host then cast)
-            *(uint32_t *)&(msg->float_arrays[i][j]) = my_ntohl(float_val_be);
+            *(uint32_t *)&(msg->data_arrays[i][j]) = my_ntohl(float_val_be);
             ptr += FLOAT_BYTES;
         }
     }
@@ -166,18 +166,18 @@ int deserialize(const uint8_t *bin_data, FloatArrayMsg *msg) {
     return 0; // Deserialize success
 }
 
-// Memory free function for FloatArrayMsg
-void free_float_array_msg(FloatArrayMsg *msg) {
+// Memory free function for NpuRpcData
+void free_float_array_msg(NpuRpcData *msg) {
     if (msg == NULL) return;
 
     // Free each float array's data first (2D array inner layer)
-    if (msg->float_arrays != NULL) {
+    if (msg->data_arrays != NULL) {
         for (uint32_t i = 0; i < msg->arr_count; i++) {
-            free(msg->float_arrays[i]);
-            msg->float_arrays[i] = NULL;
+            free(msg->data_arrays[i]);
+            msg->data_arrays[i] = NULL;
         }
-        free(msg->float_arrays);
-        msg->float_arrays = NULL;
+        free(msg->data_arrays);
+        msg->data_arrays = NULL;
     }
 
     // Free array length buffer
