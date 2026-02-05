@@ -9,7 +9,7 @@
 #include "serialize.h"
 
 #define CONFIG_LLAMA_RX_ADDRESS (0x10000000UL)
-#define CONFIG_LLAMA_TX_ADDRESS (0x10020000UL)
+#define CONFIG_LLAMA_TX_ADDRESS (0x10080000UL)
 
 using NpuFunc = void (*)(NpuRpcData *);
 
@@ -122,6 +122,7 @@ int main() {
   while (true)
   {
     rpc_data_load();
+    memset((void *)CONFIG_LLAMA_RX_ADDRESS, 0x0, BUF_SIZE);
   }
   
   return 0;

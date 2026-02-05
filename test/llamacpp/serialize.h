@@ -12,7 +12,7 @@
 // Configuration Constants (unified for client and server)
 #define MAX_FUNC_NAME_LEN 255  // Max length of processing function name
 #define FLOAT_BYTES       4    // 32-bit float = 4 Bytes (IEEE 754)
-#define BUF_SIZE          0x20000 // Default buffer size for socket recv/send
+#define BUF_SIZE          0x80000 // Default buffer size for socket recv/send
 
 // Data structure for multi float arrays (for serialization/deserialization)
 // Store function name + array count + array lengths + float array data
