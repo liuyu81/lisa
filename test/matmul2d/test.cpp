@@ -52,7 +52,16 @@ int main() {
     buffer_t<acc_t> output_buffer((acc_t*)am_base, M * N);
 
     // 2. 调用函数，拿到视图
-    tensor_t<acc_t, 4, buffer_t> result = matmul_2d(left, right, output_buffer);
+    tensor_t<acc_t, 2, buffer_t> result = matmul_2d(left, right, output_buffer); // [C][D][W][H][onn/msb/lsb][VSIZE] = VSIZE, 1, M / VSIZE, 1, 1, co
+
+    // tensor_iterator_t<ixacc_t, 6> otn(result);
+    // do {
+    //     ixacc_t real = otn.read();
+    //     // choose valid w
+    //     // aoffset_t w = otn.get_index(2) + otn.get_index(3) * VSIZE;
+    //     printf("%d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d\n", (int)real[0], (int)real[1], (int)real[2], (int)real[3], (int)real[4], (int)real[5], (int)real[6], (int)real[7],
+    //         (int)real[8], (int)real[9], (int)real[10], (int)real[11], (int)real[12], (int)real[13], (int)real[14], (int)real[15]);
+    // } while (otn.next());
 
     void *output_xm_addr = (void *)(xm_base);
     serialize_tensor_to_memory(result, output_xm_addr);

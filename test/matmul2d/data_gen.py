@@ -14,14 +14,15 @@ FILE_GOLDEN     = "golden.bin"     # Shape: (M, N)
 FILE_OUTPUT     = "output_xm.bin"  # 待验证的输出文件
 # ===========================================
 
-def save_tensor_f_order(tensor, filepath):
+def save_tensor(tensor, filepath, f_order=True):
     """
     强制以 Fortran Order (列优先) 保存 Tensor
     """
     with open(filepath, 'wb') as f:
-        # tobytes('F') 按照列优先提取字节流
-        # 对于矩阵 (M, K)：先存第一列，再存第二列...
-        f.write(tensor.tobytes('F'))
+        if f_order:
+            f.write(tensor.tobytes('F')) # 列优先
+        else:
+            f.write(tensor.tobytes('C')) # 行优先
 
 def generate_mode1():
     # ... (保持原有代码不变) ...
@@ -92,14 +93,14 @@ def generate_mode2():
     print(f"Shape: {golden_mat.shape}, Type: {golden_mat.dtype}")
     print(golden_mat)
 
-    # 3. 保存文件 (使用 F-order)
-    save_tensor_f_order(left_mat, FILE_LEFT_MAT)
+    # 3. 保存文件
+    save_tensor(left_mat, FILE_LEFT_MAT, True)
     print(f"[保存] {FILE_LEFT_MAT} OK")
 
-    save_tensor_f_order(right_mat, FILE_RIGHT_MAT)
+    save_tensor(right_mat, FILE_RIGHT_MAT, True)
     print(f"[保存] {FILE_RIGHT_MAT} OK")
 
-    save_tensor_f_order(golden_mat, FILE_GOLDEN)
+    save_tensor(golden_mat, FILE_GOLDEN, False)
     print(f"[保存] {FILE_GOLDEN} OK")
 
 
@@ -145,6 +146,7 @@ def verify_mode():
             val_g = golden_bytes[first_diff:first_diff+4].view(DTYPE_OUTPUT)[0]
             val_o = check_bytes[first_diff:first_diff+4].view(DTYPE_OUTPUT)[0]
             print(f"  对应 int32 数值 (参考): Golden={val_g}, Output={val_o}")
+        assert False
 
 
 def convert_npu_tensor_to_matrix(raw_tensor, CO, W, ISIZE=16):
