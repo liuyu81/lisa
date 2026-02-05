@@ -9,7 +9,7 @@ import json
 STDOUT_START = 0x30000000
 STDOUT_END = 0x30001000
 
-LLAMA_DATA_SIZE = 0x20000    # 128k
+LLAMA_DATA_SIZE = 0x80000    
 
 LLAMA_DATA_RX_START = 0x10000000
 LLAMA_DATA_TX_START = LLAMA_DATA_RX_START + LLAMA_DATA_SIZE
@@ -126,7 +126,7 @@ def breakpoint_handler(bp_location):
 
         if bp_location == "rpc_data_load":
             #print("\n=====================================")
-            print("[+] rpc_data_load breakpoint, receive rpc data...")
+            #print("[+] rpc_data_load breakpoint, receive rpc data...")
             try:
                 data = client_conn.recv(LLAMA_DATA_SIZE)
                 if not data:
@@ -135,7 +135,7 @@ def breakpoint_handler(bp_location):
                     client_conn = None
                 else:
                     # Write RPC rquest data
-                    #print(f"[RPC] rquest data write: {data}")
+                    print(f"[RPC] rquest data write len: {len(data)}")
                     write_data_to_rpc_rx_data(data)
             
             except socket.error as e:
