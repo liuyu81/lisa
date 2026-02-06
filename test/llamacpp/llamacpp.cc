@@ -6,16 +6,11 @@
  */
 
 #include <stdio.h>
-#include "serialize.h"
+#include "operator.h"
+#include "llamacpp.h"
 
-#define CONFIG_LLAMA_RX_ADDRESS (0x10000000UL)
-#define CONFIG_LLAMA_TX_ADDRESS (0x10080000UL)
-
-using NpuFunc = void (*)(NpuRpcData *);
-
-struct NpuFuncEntry {
-    char func_name[MAX_FUNC_NAME_LEN];
-    NpuFunc     func_ptr;
+struct NpuFuncEntry npu_entry[] = {
+  {"npu_add_f32", npu_add_f32},
 };
 
 void rpc_tx_complete(void) {
@@ -59,40 +54,6 @@ void rpc_data_send(float* data, char* func, uint32_t n) {
   rpc_tx_complete();
 }
 
-void npu_add_f32(NpuRpcData* rpc_request) {
-  //printf("%s\n", __func__);
-    
-  if(rpc_request->arr_count != 2) {
-    printf("%s: parameter count invalid\n", __func__);
-    return;
-  }
-
-  uint32_t n = rpc_request->arr_lens[0];
-  if(n != rpc_request->arr_lens[1]) {
-    printf("%s: float array size not same\n", __func__);
-    return;
-  }
-
-  float* out = (float *)malloc(n * sizeof(float));
-  if(NULL == out) {
-    printf("%s: float array malloc fail\n", __func__);
-    return;
-  }
-
-  for(uint32_t i = 0; i < n; i++){
-    float a = rpc_request->data_arrays[0][i];
-    float b = rpc_request->data_arrays[1][i];
-    out[i] = a + b;
-    //printf("%s: out:%f, a:%f, b:%f\n", __func__, out[i], a, b);
-  }
-
-  rpc_data_send(out, rpc_request->func_name, n);
-}
-
-struct NpuFuncEntry npu_entry[] = {
-  {"npu_add_f32", npu_add_f32},
-};
-
 void rpc_data_load(void) {
   //printf("llama CPP rpc data load\n");
   NpuRpcData recv_msg;
@@ -122,7 +83,7 @@ int main() {
   while (true)
   {
     rpc_data_load();
-    memset((void *)CONFIG_LLAMA_RX_ADDRESS, 0x0, BUF_SIZE);
+    memset((void *)CONFIG_LLAMA_RX_ADDRESS, 0x0, 0x1);
   }
   
   return 0;

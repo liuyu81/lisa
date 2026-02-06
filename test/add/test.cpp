@@ -35,12 +35,12 @@ int main() {
 
   int ret = lisa::add<fp_e5m10_t>(tens_in1, tens_in2, tens_out);
 
-#if DEBUG
+//#if DEBUG
   for (int i = 0; i < 16; i++) {
     printf("in0[%d]=%f, in1[%d]=%f, out[%d]=%f\n", i, (float)in0[i], i,
            (float)in1[i], i, (float)out[i]);
   }
-#endif
+//#endif
 
   printf("Add operation %s!\n", ret == 0 ? "succeeded" : "failed");
   return 0;
