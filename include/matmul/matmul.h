@@ -8,77 +8,104 @@ using namespace npu;
 #include <cstdint>
 #include <algorithm> // for std::swap
 
-inline int get_target_index(int k) {
-    int S = 16;
-    // 1. 解析 k 到张量坐标 (co, ri, g, ci)
-    // 张量布局: [N/ISIZE][S][M/S][ISIZE] -> [4][16][3][16]
-    // 维度大小:
-    //   Dim 0 (co): 4,  Stride: 16*3*16 = 768
-    //   Dim 1 (ri): 16, Stride: 3*16 = 48
-    //   Dim 2 (g) : 3,  Stride: 16
-    //   Dim 3 (ci): 16, Stride: 1
+const int S = 16;
+
+// 计算打乱后的线性索引 k 对应的原始矩阵线性索引
+// Tensor Layout: [N/ISIZE][S][M/S][ISIZE] -> [4][16][3][16]
+// Input: k (0 to 3071)
+// Output: Target Index in MxN matrix (0 to 3071)
+inline int get_target_index(int k, int N) {
+    // 维度大小
+    // Dim0 (ColChunk): 4
+    // Dim1 (RowInGroup): 16
+    // Dim2 (Group): 3
+    // Dim3 (ColInChunk): 16
+    
+    // 1. 反解张量坐标
+    // 步长计算:
+    // Stride0 = 16 * 3 * 16 = 768
+    // Stride1 = 3 * 16 = 48
+    // Stride2 = 16
+    // Stride3 = 1
     
     int co   = k / 768;
     int rem1 = k % 768;
+    
     int ri   = rem1 / 48;
     int rem2 = rem1 % 48;
+    
     int g    = rem2 / 16;
     int ci   = rem2 % 16;
 
     // 2. 映射回原始矩阵坐标 (r, c)
-    // 逻辑：
-    //   Group g, Row offset ri -> Original Row r
-    //   Col Chunk co, Col offset ci -> Original Col c
-    int r = g * S + ri;        // g*16 + ri
-    int c = co * ISIZE + ci;   // co*16 + ci
+    // Group g 的起始行是 g*S
+    // 当前行是起始行 + ri
+    int r = g * S + ri;
+    
+    // ColChunk co 的起始列是 co*ISIZE
+    // 当前列是起始列 + ci
+    int c = co * ISIZE + ci;
 
-    // 3. 计算原始矩阵线性下标
-    // return r * N + c;
-    return (r << 6) + c; // N=64, shift 6
+    // 3. 返回线性坐标 (Row-Major)
+    return r * N + c;
 }
 
-// 核心重排函数：原地恢复矩阵
-// 时间复杂度：O(TotalSize) - 每个元素搬运一次，检查环会有额外开销但常数很小
-// 空间复杂度：O(1) - 不使用额外数组
-void restore_matrix(acc_t* base, int M, int N) {
+// 核心重排函数
+void restore_matrix(void* base_ptr, int M, int N) {
+    // 强制转换为 int32_t 指针，确保步长为 4 字节
+    acc_t* base = (acc_t*)base_ptr;
     int total_elements = M * N;
 
     for (int i = 0; i < total_elements; ++i) {
-        // 1. 检查 i 是否是当前置换环的起点 (Cycle Leader)
-        // 策略：沿着环走一圈，如果发现任何索引 j < i，则说明该环已处理过
+        // Cycle Leader Detection (环起点检测)
+        // 我们沿着置换环走，检查是否只有当前下标 i 是环中最小的。
+        // 如果遇到任何 j < i，说明这个环之前已经处理过了，跳过。
+        
         int curr = i;
-        int next = get_target_index(curr);
-        bool is_leader = true;
+        int next = get_target_index(curr, N);
+        
+        // 如果 next == i，说明元素就在它该在的位置（Self-loop），无需移动，直接继续
+        if (next == i) {
+            continue;
+        }
 
-        while (next != i) {
-            if (next < i) {
+        bool is_leader = true;
+        
+        // 检查环的前驱节点
+        // 注意：这里为了效率，我们向前搜索。
+        // 实际上只要顺着环走一圈，看有没有比 i 小的索引即可。
+        int scan = next;
+        while (scan != i) {
+            if (scan < i) {
                 is_leader = false;
                 break;
             }
-            curr = next;
-            next = get_target_index(curr);
+            scan = get_target_index(scan, N);
         }
 
         if (!is_leader) {
-            continue; // 该元素已在之前的环处理中归位
+            continue;
         }
 
-        // 2. 执行置换环 (Cycle Permutation)
-        // 将手中的值 val 放入它应该去的位置 dest，并将 dest 处原本的值拿出来继续寻找下家
+        // 执行置换环
+        // 这里的逻辑是：把手里的值 val 放到它该去的地方 dest。
+        // 然后拿起 dest 地方原来的值，继续找它该去的地方。
         acc_t val = base[i];
         curr = i;
-        
+
         while (true) {
-            int dest = get_target_index(curr);
-            
+            int dest = get_target_index(curr, N);
+
             if (dest == i) {
-                // 环结束，将最后持有的值填回起点
+                // 环闭合，把最后持有的值填回起点
                 base[i] = val;
                 break;
             }
 
-            // 交换：把 val 放入 base[dest]，同时让 val 持有 base[dest] 原本的值
+            // 交换：把 val 放入 dest，并取出 dest 原有的值到 val
             std::swap(val, base[dest]);
+            
+            // 下一步处理刚刚取出的值
             curr = dest;
         }
     }
@@ -119,7 +146,7 @@ tensor_t<acc_t, 2, B> matmul_2d(const tensor_t<T, 2, B>& left, const tensor_t<co
     gemm(fm, right.get_buffer(), hw_out);
 
     // reorder_tensor_inplace(output_buffer.get_base(), (size_t)M, (size_t)N);
-    restore_matrix(output_buffer.get_base(), (int)M, (int)N);
+    // restore_matrix(output_buffer.get_base(), (int)M, (int)N);
     tensor_t<acc_t, 2, B> physical_tensor(output_buffer, {N, M});
     return physical_tensor;
 }
