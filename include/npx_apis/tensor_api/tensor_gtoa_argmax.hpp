@@ -64,7 +64,7 @@
 
 // include interface datatypes
 #include "tensor_gtoa.hpp"
-#include "npu_act_lib.hpp"
+#include "npx_apis/npu_act/common/npu_act_lib.hpp"
 
 
 //
@@ -128,7 +128,7 @@ namespace tensor::v200 {
 
   private:
     // include implementation specific private members
-#include "tensor_gtoa_argmax_param_priv.hpp"
+#include "npx_apis/npu_act/common/tensor_api_impl/tensor_gtoa_argmax_param_priv.hpp"
   };
 
   ///////////////////////////////////////////////////////////////////////////////////////////////
@@ -172,7 +172,7 @@ namespace tensor::v200 {
                  );
   private:
     // include implementation specific private members
-#include "tensor_gtoa_cargmax0_param_priv.hpp"
+#include "npx_apis/npu_act/common/tensor_api_impl/tensor_gtoa_cargmax0_param_priv.hpp"
   };
   template<template<typename> class B=buffer_t>
   class gtoa_cargmax1_params : public gtoa_params<B> {
@@ -207,10 +207,10 @@ namespace tensor::v200 {
                  );
   private:
     // include implementation specific private members
-#include "tensor_gtoa_cargmax1_param_priv.hpp"
+#include "npx_apis/npu_act/common/tensor_api_impl/tensor_gtoa_cargmax1_param_priv.hpp"
   };
   // include implementation specific inline functionsi
-#include "tensor_gtoa_argmax_inline.hpp"
-#include "tensor_gtoa_cargmax_inline.hpp"
+#include "npx_apis/npu_act/common/tensor_api_impl/tensor_gtoa_argmax_inline.hpp"
+#include "npx_apis/npu_act/common/tensor_api_impl/tensor_gtoa_cargmax_inline.hpp"
 }
 #endif

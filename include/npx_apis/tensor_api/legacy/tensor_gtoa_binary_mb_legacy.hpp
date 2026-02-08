@@ -25,7 +25,7 @@
 
 
 // include interface datatypes
-#include "tensor_gtoa_binary.hpp"
+#include "npx_apis/tensor_api/tensor_gtoa_binary.hpp"
 //
 // Constructor
 //

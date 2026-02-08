@@ -61,7 +61,7 @@
 
 // include interface datatypes
 #include "tensor_gtoa_binary.hpp"    // NOLINT [build/include_subdir]
-#include "npu_act_lib.hpp"           // NOLINT [build/include_subdir]
+#include "npx_apis/npu_act/common/npu_act_lib.hpp"           // NOLINT [build/include_subdir]
 
 
 //
@@ -134,10 +134,10 @@ class gtoa_eltmul_params : public gtoa_binary_params<B> {
   // include legacy interface
 #include "./legacy/tensor_gtoa_eltmul_legacy.hpp"
 
-#include "tensor_gtoa_eltmul_param_priv.hpp"   // NOLINT [build/include_subdir]
+#include "npx_apis/npu_act/common/tensor_api_impl/tensor_gtoa_eltmul_param_priv.hpp"   // NOLINT [build/include_subdir]
 };
 
   // include implementation specific inline functions
-#include "tensor_gtoa_eltmul_inline.hpp"       // NOLINT [build/include_subdir]
+#include "npx_apis/npu_act/common/tensor_api_impl/tensor_gtoa_eltmul_inline.hpp"       // NOLINT [build/include_subdir]
 }  // namespace tensor::v200
 #endif  // TENSOR_API_TENSOR_GTOA_ELTMUL_HPP_

@@ -68,7 +68,7 @@
 #define TENSOR_API_TENSOR_GTOA_CREDUCE_HPP_
 
 // include interface datatypes
-#include "./npu_act_lib.hpp"
+#include "npx_apis/npu_act/common/npu_act_lib.hpp"
 #include "./tensor_gtoa_creduce_base.hpp"
 
 //

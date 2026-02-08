@@ -62,7 +62,7 @@
 
 // include interface datatypes
 #include "tensor_gtoa.hpp"
-#include "npu_act_lib.hpp"
+#include "npx_apis/npu_act/common/npu_act_lib.hpp"
 
 
 //
@@ -111,7 +111,7 @@ namespace tensor::v200 {
 
   private:
     // include implementation specific private members
-#include "tensor_gtoa_shuffle_param_priv.hpp"
+#include "npx_apis/npu_act/common/tensor_api_impl/tensor_gtoa_shuffle_param_priv.hpp"
   };
 
   ///////////////////////////////////////////////////////////////////////////////////////////////
@@ -155,10 +155,10 @@ namespace tensor::v200 {
 
   private:
     // include implementation specific private members
-#include "tensor_gtoa_shuffle_g2_param_priv.hpp"
+#include "npx_apis/npu_act/common/tensor_api_impl/tensor_gtoa_shuffle_g2_param_priv.hpp"
   };
 
   // include implementation specific inline functionsi
-#include "tensor_gtoa_shuffle_inline.hpp"
+#include "npx_apis/npu_act/common/tensor_api_impl/tensor_gtoa_shuffle_inline.hpp"
 }
 #endif

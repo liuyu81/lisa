@@ -20,7 +20,7 @@
  */
 
 
-//#include "npu_act_lib.hpp"
+//#include "npx_apis/npu_act/common/npu_act_lib.hpp"
 
 
 //
