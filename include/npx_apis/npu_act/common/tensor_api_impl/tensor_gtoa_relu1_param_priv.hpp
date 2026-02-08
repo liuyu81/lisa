@@ -13,5 +13,5 @@
 /**                                                                     **/
 /*************************************************************************/
 
-virtual void init_prog(act_alay_t l);
+virtual void init_prog(npu_act::act_alay_t l);
 

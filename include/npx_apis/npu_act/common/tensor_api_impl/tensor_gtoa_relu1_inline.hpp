@@ -19,7 +19,7 @@
  * File defining a tensor level relu1 API base on the generic tensor operation API
  *
  */
-#include "./legacy/tensor_gtoa_relu1_inline_legacy.hpp"
+#include "npx_apis/tensor_api/tensor_gtoa_relu1.hpp"
 #define HLAPI gtoa_params<B>::hlapi
 
 // constructors

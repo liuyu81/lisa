@@ -13,4 +13,4 @@
 /**                                                                     **/
 /*************************************************************************/
 
-virtual void init_bin_prog(act_bin_op_t opi, broadcast_t brdc_f);
+virtual void init_bin_prog(npu_act::uc::v200::act_bin_op_t opi, npu_act::uc::v200::broadcast_t brdc_f);
