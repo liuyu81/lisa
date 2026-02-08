@@ -60,8 +60,8 @@
 
 
 // include interface datatypes
-#include "tensor_gtoa_act.hpp"
-#include "npu_act_lib.hpp"
+#include "npx_apis/tensor_api/tensor_gtoa_act.hpp"
+#include "npx_apis/npu_act/common/npu_act_lib.hpp"
 
 //
 // All identifiers related to the tensor API go into namespace tensor::v200
@@ -130,10 +130,10 @@ class gtoa_flut_params : public gtoa_act_params<B> {
 
   private:
   // include implementation specific private members
-#include "tensor_gtoa_flut_param_priv.hpp"
+#include "npx_apis/npu_act/common/tensor_api_impl/tensor_gtoa_flut_param_priv.hpp"
 };
 
 // include implementation specific inline functionsinclude "tensor_gtoa_flut_inline.hpp"
-#include "tensor_gtoa_flut_inline.hpp"
+#include "npx_apis/npu_act/common/tensor_api_impl/tensor_gtoa_flut_inline.hpp"
 }
 #endif

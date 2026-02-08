@@ -23,7 +23,7 @@
 #ifndef NPU_ACT_COMMON_TENSOR_API_IMPL_TENSOR_GTOA_ELTOP_FC_PRELU_NINLINE_HPP_
 #define NPU_ACT_COMMON_TENSOR_API_IMPL_TENSOR_GTOA_ELTOP_FC_PRELU_NINLINE_HPP_
 
-// #include "npu_act_lib.hpp"
+// #include "npx_apis/npu_act/common/npu_act_lib.hpp"
 
 
 //

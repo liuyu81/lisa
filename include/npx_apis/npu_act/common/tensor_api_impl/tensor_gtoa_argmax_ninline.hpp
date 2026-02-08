@@ -20,7 +20,7 @@
  *
  */
 
-// #include "npu_act_lib.hpp"
+// #include "npx_apis/npu_act/common/npu_act_lib.hpp"
 #ifndef TENSOR_GTOA_ARGMAX_NINLINE_HPP_  // [NOLINT]
 #define TENSOR_GTOA_ARGMAX_NINLINE_HPP_  // [NOLINT]
 //

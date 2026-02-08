@@ -65,7 +65,7 @@
 
 // include interface datatypes
 #include "tensor_gtoa.hpp"
-#include "npu_act_lib.hpp"
+#include "npx_apis/npu_act/common/npu_act_lib.hpp"
 
 
 //
@@ -114,7 +114,7 @@ namespace tensor::v200 {
     
   private:
     // include implementation specific private members
-#include "tensor_gtoa_l1norm_param_priv.hpp"
+#include "npx_apis/npu_act/common/tensor_api_impl/tensor_gtoa_l1norm_param_priv.hpp"
   };
 
   ///////////////////////////////////////////////////////////////////////////////////////////////
@@ -158,7 +158,7 @@ namespace tensor::v200 {
     
   private:
     // include implementation specific private members
-#include "tensor_gtoa_l2norm_param_priv.hpp"
+#include "npx_apis/npu_act/common/tensor_api_impl/tensor_gtoa_l2norm_param_priv.hpp"
   };
 
   ///////////////////////////////////////////////////////////////////////////////////////////////
@@ -215,9 +215,9 @@ namespace tensor::v200 {
     static const int32_t l2scale_8to8;   // L2 normalization input 8b, output 8b scaling factor
   private:
     // include implementation specific private members
-#include "tensor_gtoa_scale_param_priv.hpp"
+#include "npx_apis/npu_act/common/tensor_api_impl/tensor_gtoa_scale_param_priv.hpp"
   };
   // include implementation specific inline functionsi
-#include "tensor_gtoa_norm_inline.hpp"
+#include "npx_apis/npu_act/common/tensor_api_impl/tensor_gtoa_norm_inline.hpp"
 }
 #endif
