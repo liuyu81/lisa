@@ -117,7 +117,7 @@ gtoa_binary_ms_params<B>::gtoa_binary_ms_params(
 }
 
 template<template<typename> class B>
-void gtoa_binary_ms_params<B>::init_bin_prog(act_bin_op_t opi, broadcast_t brdc_f) {
+void init_bin_prog(npu_act::uc::v200::act_bin_op_t opi, npu_act::uc::v200::broadcast_t brdc_f){
   bool isfp = (opi == op_fadd  || opi == op_fsub  || opi == op_frsub || opi == op_fmin
             || opi == op_fmax  || opi == op_faddf || opi == op_fsubf || opi == op_frsubf
             || opi == op_fminf || opi == op_fmaxf || opi == op_feq   || opi == op_frelun

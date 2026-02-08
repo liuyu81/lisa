@@ -61,7 +61,7 @@
 
 // include interface datatypes
 #include "tensor_gtoa_act.hpp"    // NOLINT [build/include_subdir]
-#include "npu_act_lib.hpp"        // NOLINT [build/include_subdir]
+#include "npx_apis/npu_act/common/npu_act_lib.hpp"        // NOLINT [build/include_subdir]
 
 
 //
@@ -126,10 +126,10 @@ class gtoa_relu_params : public gtoa_act_params<B> {
   // include legacy interface
 #include "./legacy/tensor_gtoa_relu_legacy.hpp"
 
-#include "tensor_gtoa_relu_param_priv.hpp"   // NOLINT [build/include_subdir]
+#include "npx_apis/npu_act/common/tensor_api_impl/tensor_gtoa_relu_param_priv.hpp"   // NOLINT [build/include_subdir]
 };
 
   // include implementation specific inline functions
-#include "tensor_gtoa_relu_inline.hpp"       // NOLINT [build/include_subdir]
+#include "npx_apis/npu_act/common/tensor_api_impl/tensor_gtoa_relu_inline.hpp"       // NOLINT [build/include_subdir]
 }  // namespace tensor::v200
 #endif  // TENSOR_API_TENSOR_GTOA_RELU_HPP_

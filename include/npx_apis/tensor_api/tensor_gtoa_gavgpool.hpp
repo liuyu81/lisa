@@ -59,7 +59,7 @@
 
 // include interface datatypes
 #include "./tensor_gtoa.hpp"
-#include "./npu_act_lib.hpp"
+#include "npx_apis/npu_act/common/npu_act_lib.hpp"
 
 //
 // All identifiers related to the tensor API go into namespace tensor::v200
@@ -118,9 +118,9 @@ public:
 
  private:
         // include implementation specific private members
-        #include "./tensor_gtoa_gavgpool_param_priv.hpp"
+        #include "npx_apis/npu_act/common/tensor_api_impl/tensor_gtoa_gavgpool_param_priv.hpp"
 };
 // include implementation specific inline
-#include "./tensor_gtoa_gavgpool_inline.hpp"
+#include "npx_apis/npu_act/common/tensor_api_impl/tensor_gtoa_gavgpool_inline.hpp"
 }   // namespace tensor::v200
 #endif    // TENSOR_API_TENSOR_GTOA_GAVGPOOL_HPP_

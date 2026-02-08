@@ -21,7 +21,7 @@
 
 #pragma once
 
-//#include "npu_act_lib.hpp"
+//#include "npx_apis/npu_act/common/npu_act_lib.hpp"
 
 //
 // All identifiers related to the convolution engine go into namespace npu_conv

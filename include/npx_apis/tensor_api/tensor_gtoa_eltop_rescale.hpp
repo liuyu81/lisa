@@ -60,7 +60,7 @@
 
 // include interface datatypes
 #include "tensor_gtoa_eltop_act.hpp"  // NOLINT [build/include_subdir]
-#include "npu_act_lib.hpp"            // NOLINT [build/include_subdir]
+#include "npx_apis/npu_act/common/npu_act_lib.hpp"            // NOLINT [build/include_subdir]
 
 
 //

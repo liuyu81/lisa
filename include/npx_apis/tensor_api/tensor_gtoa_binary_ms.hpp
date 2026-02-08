@@ -61,7 +61,7 @@
 
 // include interface datatypes
 #include "tensor_gtoa_binary.hpp"
-#include "npu_act_lib.hpp"
+#include "npx_apis/npu_act/common/npu_act_lib.hpp"
 
 
 //
@@ -103,10 +103,10 @@ namespace tensor::v200 {
 #include "./legacy/tensor_gtoa_binary_ms_legacy.hpp"
     
     // include implementation specific private members
-#include "tensor_gtoa_binary_ms_param_priv.hpp"
+#include "npx_apis/npu_act/common/tensor_api_impl/tensor_gtoa_binary_ms_param_priv.hpp"
   };
 
   // include implementation specific inline functionsinclude "tensor_gtoa_binary_inline.hpp"
-#include "tensor_gtoa_binary_ms_inline.hpp"
+#include "npx_apis/npu_act/common/tensor_api_impl/tensor_gtoa_binary_ms_inline.hpp"
 }
 #endif

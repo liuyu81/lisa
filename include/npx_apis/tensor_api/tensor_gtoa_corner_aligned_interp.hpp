@@ -64,7 +64,7 @@
 // include interface datatypes
 //
 #include "./tensor_gtoa.hpp"
-#include "./npu_act_lib.hpp"
+#include "npx_apis/npu_act/common/npu_act_lib.hpp"
 
 
 //
@@ -127,11 +127,11 @@ class gtoa_corner_aligned_interp_params : public gtoa_params<B> {
 
  private:
 // include implementation specific private members
-#include "./tensor_gtoa_corner_aligned_interp_param_priv.hpp"
+#include "npx_apis/npu_act/common/tensor_api_impl/tensor_gtoa_corner_aligned_interp_param_priv.hpp"
 };
 
 // include implementation specific inline functions
-#include "./tensor_gtoa_corner_aligned_interp_inline.hpp"
+#include "npx_apis/npu_act/common/tensor_api_impl/tensor_gtoa_corner_aligned_interp_inline.hpp"
 }  // namespace tensor::v200
 
 #endif  // TENSOR_API_TENSOR_GTOA_CORNER_ALIGNED_INTERP_HPP_
