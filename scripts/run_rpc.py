@@ -9,7 +9,8 @@ import json
 STDOUT_START = 0x30000000
 STDOUT_END = 0x30001000
 
-LLAMA_DATA_SIZE = 0x80000    
+LLAMA_DATA_SIZE = 0x80000 
+LEN_FIELD_SIZE = 4   
 
 LLAMA_DATA_RX_START = 0x10000000
 LLAMA_DATA_TX_START = LLAMA_DATA_RX_START + LLAMA_DATA_SIZE
@@ -56,7 +57,7 @@ def handle_rpc_response():
         inferior = gdb.selected_inferior()
         data_len = inferior.read_memory(LLAMA_DATA_TX_START, 4)
         data_len_int = int.from_bytes(bytes(data_len), byteorder='little', signed=True)
-        #print(f"data_len_int:{data_len_int}")
+        print(f"rsp_len:{data_len_int}")
         if data_len_int <= 0:
             print(f"date len invalid")
             return None
@@ -128,15 +129,32 @@ def breakpoint_handler(bp_location):
             #print("\n=====================================")
             #print("[+] rpc_data_load breakpoint, receive rpc data...")
             try:
-                data = client_conn.recv(LLAMA_DATA_SIZE)
-                if not data:
+                rx_len_data = client_conn.recv(LEN_FIELD_SIZE)
+                if not rx_len_data:
                     print("[RPC] 客户端断开连接")
                     client_conn.close()
                     client_conn = None
                 else:
                     # Write RPC rquest data
-                    print(f"[RPC] rquest data write len: {len(data)}")
-                    write_data_to_rpc_rx_data(data)
+                    rx_data_len = int.from_bytes(rx_len_data, byteorder='big')
+                    #print(f"rx_data_len : {rx_data_len}")
+                    received_data = b""
+                    remaining = rx_data_len
+                    while remaining > 0:
+                        # 每次接收的最大字节数：取剩余长度和LLAMA_DATA_SIZE的较小值
+                        chunk_size = min(LLAMA_DATA_SIZE, remaining)
+                        try:
+                            chunk = client_conn.recv(chunk_size)
+                            if not chunk:
+                                raise ConnectionError(f"连接提前关闭，预期还接收{remaining}字节，接收中断")
+                            received_data += chunk
+                            remaining -= len(chunk)
+                            #print(f"chunk : {len(chunk)}")
+                        except socket.error as e:
+                            raise RuntimeError(f"接收数据失败: {e}") from e
+
+                    print(f"[RPC] rquest data write len: {len(received_data)}")
+                    write_data_to_rpc_rx_data(received_data)
             
             except socket.error as e:
                 print(f"[RPC] 通信错误: {e}")            
