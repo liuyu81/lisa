@@ -6,114 +6,12 @@ using namespace tensor::v200;
 using namespace npu;
 #include <cstddef>
 #include <cstdint>
-#include <algorithm> // for std::swap
-
-const int S = 16;
-
-// 计算打乱后的线性索引 k 对应的原始矩阵线性索引
-// Tensor Layout: [N/ISIZE][S][M/S][ISIZE] -> [4][16][3][16]
-// Input: k (0 to 3071)
-// Output: Target Index in MxN matrix (0 to 3071)
-inline int get_target_index(int k, int N) {
-    // 维度大小
-    // Dim0 (ColChunk): 4
-    // Dim1 (RowInGroup): 16
-    // Dim2 (Group): 3
-    // Dim3 (ColInChunk): 16
-    
-    // 1. 反解张量坐标
-    // 步长计算:
-    // Stride0 = 16 * 3 * 16 = 768
-    // Stride1 = 3 * 16 = 48
-    // Stride2 = 16
-    // Stride3 = 1
-    
-    int co   = k / 768;
-    int rem1 = k % 768;
-    
-    int ri   = rem1 / 48;
-    int rem2 = rem1 % 48;
-    
-    int g    = rem2 / 16;
-    int ci   = rem2 % 16;
-
-    // 2. 映射回原始矩阵坐标 (r, c)
-    // Group g 的起始行是 g*S
-    // 当前行是起始行 + ri
-    int r = g * S + ri;
-    
-    // ColChunk co 的起始列是 co*ISIZE
-    // 当前列是起始列 + ci
-    int c = co * ISIZE + ci;
-
-    // 3. 返回线性坐标 (Row-Major)
-    return r * N + c;
-}
-
-// 核心重排函数
-void restore_matrix(void* base_ptr, int M, int N) {
-    // 强制转换为 int32_t 指针，确保步长为 4 字节
-    acc_t* base = (acc_t*)base_ptr;
-    int total_elements = M * N;
-
-    for (int i = 0; i < total_elements; ++i) {
-        // Cycle Leader Detection (环起点检测)
-        // 我们沿着置换环走，检查是否只有当前下标 i 是环中最小的。
-        // 如果遇到任何 j < i，说明这个环之前已经处理过了，跳过。
-        
-        int curr = i;
-        int next = get_target_index(curr, N);
-        
-        // 如果 next == i，说明元素就在它该在的位置（Self-loop），无需移动，直接继续
-        if (next == i) {
-            continue;
-        }
-
-        bool is_leader = true;
-        
-        // 检查环的前驱节点
-        // 注意：这里为了效率，我们向前搜索。
-        // 实际上只要顺着环走一圈，看有没有比 i 小的索引即可。
-        int scan = next;
-        while (scan != i) {
-            if (scan < i) {
-                is_leader = false;
-                break;
-            }
-            scan = get_target_index(scan, N);
-        }
-
-        if (!is_leader) {
-            continue;
-        }
-
-        // 执行置换环
-        // 这里的逻辑是：把手里的值 val 放到它该去的地方 dest。
-        // 然后拿起 dest 地方原来的值，继续找它该去的地方。
-        acc_t val = base[i];
-        curr = i;
-
-        while (true) {
-            int dest = get_target_index(curr, N);
-
-            if (dest == i) {
-                // 环闭合，把最后持有的值填回起点
-                base[i] = val;
-                break;
-            }
-
-            // 交换：把 val 放入 dest，并取出 dest 原有的值到 val
-            std::swap(val, base[dest]);
-            
-            // 下一步处理刚刚取出的值
-            curr = dest;
-        }
-    }
-}
+#include "gtoa_reorder/gtoa_reorder.h"
 
 // 2D 矩阵乘法: [M, K] * [K, N] -> [M, N]
 template<typename T, template<typename> class B>
-tensor_t<acc_t, 2, B> matmul_2d(const tensor_t<T, 2, B>& left, const tensor_t<coef_t, 2, B>& right, B<acc_t>& output_buffer) {
+void matmul_2d(const tensor_t<T, 2, B>& left, const tensor_t<coef_t, 2, B>& right, B<acc_t>& output_buffer,
+    act_dtype_t outtp, tensor_t<ixpix_t, 5, buffer_t> out) {
     // 1. 维度提取
     aoffset_t K = left.dims[0];
     aoffset_t M = left.dims[1];
@@ -143,11 +41,15 @@ tensor_t<acc_t, 2, B> matmul_2d(const tensor_t<T, 2, B>& left, const tensor_t<co
 
     // 4. 执行计算 (直接写入用户的 output_buffer)
     // 物理写入顺序: 先写满一列 M (W维度)，再切到下一列 Co
-    gemm(fm, right.get_buffer(), hw_out);
+    conv_rt conv_hlapi = gemm(fm, right.get_buffer(), hw_out);
 
     // reorder_tensor_inplace(output_buffer.get_base(), (size_t)M, (size_t)N);
     // restore_matrix(output_buffer.get_base(), (int)M, (int)N);
     tensor_t<acc_t, 2, B> physical_tensor(output_buffer, {N, M});
+    GtoaReorder gtoa_inst(outtp, out);
+
+    // [修改点]：传入对象引用
+    run_hlapi_conv_gtoa(conv_hlapi, gtoa_inst, out);
     return physical_tensor;
 }
 

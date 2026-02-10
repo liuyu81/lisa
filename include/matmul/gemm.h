@@ -163,12 +163,13 @@ private:
 };
 
 
-static inline void gemm(tensor_t<ixpix_t, 5, buffer_t> left, buffer_t<coef_t> right, tensor_t<ixacc_t, 6, buffer_t> output){
+static inline conv_rt gemm(tensor_t<ixpix_t, 5, buffer_t> left, buffer_t<coef_t> right, tensor_t<ixacc_t, 6, buffer_t> output){
     Gemm gemm = Gemm(left, right, output);
     conv_rt hlapi = gemm.gen_hlapi();
     // hlapi_dumper dumper;
     // dumper.dump_conv_hlapi(hlapi.hlapi.i);
-    run_conv_hlapi(hlapi);
+    // run_conv_hlapi(hlapi);
+    return hlapi;
 }
 
 static inline size_t serialize_gemm_output_tensor_to_memory(tensor_t<ixacc_t, 6, buffer_t> output, void * dest){
