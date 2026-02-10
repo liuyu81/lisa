@@ -12,5 +12,5 @@ struct NpuFuncEntry {
 };
 
 void rpc_tx_complete(void);
-void rpc_data_send(float* data, char* func, uint32_t n);
+void rpc_data_send(uint16_t* data, char* func, uint32_t n);
 #endif

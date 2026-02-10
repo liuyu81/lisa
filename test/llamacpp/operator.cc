@@ -36,21 +36,12 @@ void npu_add_f32(NpuRpcData* rpc_request) {
     return;
   }
 
-  float *out_f = (float *)malloc(n * sizeof(float));
-  if(NULL == out_f) {
-    printf("%s: out_f malloc fail\n", __func__);
-    return;
-  }
-
   fp_e5m10_t *in0 = reinterpret_cast<fp_e5m10_t *>(vm_base);
   fp_e5m10_t *in1 = reinterpret_cast<fp_e5m10_t *>(vm_base + n * sizeof(fp_e5m10_t));
   fp_e5m10_t *out = reinterpret_cast<fp_e5m10_t *>(vm_base + 2 * n * sizeof(fp_e5m10_t));
 
-  for(uint32_t i = 0; i < n; i++){
-    in0[i] = fp_e5m10_t(rpc_request->data_arrays[0][i]);
-    in1[i] = fp_e5m10_t(rpc_request->data_arrays[1][i]);
-    //printf("%s: out:%f, a:%f, b:%f\n", __func__, out[i], a, b);
-  }
+  memcpy(in0, rpc_request->data_arrays[0], n * sizeof(fp_e5m10_t));
+  memcpy(in1, rpc_request->data_arrays[1], n * sizeof(fp_e5m10_t));
 
   enable_plic();
   auto tens_in1 = make_tensor<fp_e5m10_t>(in0, n * sizeof(fp_e5m10_t));
@@ -66,11 +57,7 @@ void npu_add_f32(NpuRpcData* rpc_request) {
         static_cast<float>(out[i]));
     } */
 
-    for(uint32_t i = 0; i < n; i++){
-      out_f[i] = static_cast<float>(out[i]);
-    }
-
-    rpc_data_send(out_f, rpc_request->func_name, n);
+    rpc_data_send((uint16_t *)out, rpc_request->func_name, n);
   } else {
     printf("%s: lisa add fail\n", __func__);
   }

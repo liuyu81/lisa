@@ -17,40 +17,35 @@ void rpc_tx_complete(void) {
   //printf("rpc tx data sent completely\n");
 }
 
-void rpc_data_send(float* data, char* func, uint32_t n) {
+void rpc_data_send(uint16_t* data, char* func, uint32_t n) {
   NpuRpcData send_msg;
   memset(&send_msg, 0, sizeof(send_msg));
   strncpy(send_msg.func_name, func, MAX_FUNC_NAME_LEN); 
   send_msg.arr_count = 1;
 
   send_msg.arr_lens = (uint32_t *)malloc(send_msg.arr_count * sizeof(uint32_t));
-  send_msg.data_arrays = (float **)malloc(send_msg.arr_count * sizeof(float *));
+  send_msg.data_arrays = (uint16_t **)malloc(send_msg.arr_count * sizeof(uint16_t *));
   if (send_msg.arr_lens == NULL || send_msg.data_arrays == NULL) {
       printf("%s: Malloc failed for send message\n", __func__);
-      free(data);
       return;
   }
 
   send_msg.arr_lens[0] = n;
-  send_msg.data_arrays[0] = (float *)malloc(n * sizeof(float));
-  memcpy(send_msg.data_arrays[0], data, n * sizeof(float));
+  send_msg.data_arrays[0] = (uint16_t *)malloc(n * sizeof(uint16_t));
+  memcpy(send_msg.data_arrays[0], data, n * sizeof(uint16_t));
 
-  uint8_t *send_buf = NULL;
-  int send_len = serialize(&send_msg, &send_buf);
+  uint8_t *send_buf = (uint8_t *)CONFIG_LLAMA_TX_ADDRESS;
+  int send_len = serialize(&send_msg, send_buf);
   if (send_len < 0) {
       printf("%s: Serialization failed\n", __func__);
       free_float_array_msg(&send_msg);
-      free(data);
       return;
   }
 
   //printf("%s: Serialization len: %d\n", __func__, send_len);
-  memcpy((void *)CONFIG_LLAMA_TX_ADDRESS, &send_len, sizeof(int));
-  memcpy((void *)(CONFIG_LLAMA_TX_ADDRESS + sizeof(int)), (void *)send_buf, send_len);
+  //memcpy((void *)CONFIG_LLAMA_TX_ADDRESS, (void *)send_buf, send_len);
   
-  free(send_buf);
   free_float_array_msg(&send_msg);
-  free(data);
   rpc_tx_complete();
 }
 

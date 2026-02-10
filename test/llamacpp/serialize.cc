@@ -26,8 +26,21 @@ uint32_t my_ntohl(uint32_t net_int32) {
     return my_htonl(net_int32);
 }
 
+uint16_t my_htons(uint16_t host_int16) {
+    if (!is_little_endian()) {
+        return host_int16;
+    }
+    // Little-endian to big-endian: shift low 8 bits to high 8 bits, high 8 bits to low 8 bits
+    return ((host_int16 & 0x00FF) << 8) | ((host_int16 & 0xFF00) >> 8);
+}
+
+// Manually implement ntohs - network to host short (16-bit)
+uint16_t my_ntohs(uint16_t net_int16) {
+    return my_htons(net_int16);  // Same logic as htons
+}
+
 // Serialization core function
-int serialize(const NpuRpcData *msg, uint8_t **out_buf) {
+int serialize(const NpuRpcData *msg, uint8_t *out_buf) {
     // Step 1: Validate input parameters
     if (msg == NULL || out_buf == NULL || msg->arr_count == 0 || 
         msg->arr_lens == NULL || msg->data_arrays == NULL || 
@@ -46,18 +59,14 @@ int serialize(const NpuRpcData *msg, uint8_t **out_buf) {
             printf("serialize: Array %ld is empty (invalid length)\n", i);
             return -1;
         }
-        total_len += 4 + (msg->arr_lens[i] * FLOAT_BYTES);
+        total_len += 4 + (msg->arr_lens[i] * FP16_BYTES);
     }
 
-    // Step 3: Allocate dynamic buffer for serialized data
-    *out_buf = (uint8_t *)malloc(total_len);
-    if (*out_buf == NULL) {
-        printf("serialize: Malloc failed for output buffer\n");
-        return -1;
-    }
+    uint32_t my_total_len = my_htonl(total_len);
+    memcpy(out_buf, &my_total_len, 4);
 
     // Step 4: Assemble all fields (use pointer offset for splicing)
-    uint8_t *p = *out_buf;
+    uint8_t *p = out_buf + 4;
 
     // Field 1: Function name length (1B, uint8_t no need byte order conversion)
     *p++ = func_len;
@@ -81,13 +90,13 @@ int serialize(const NpuRpcData *msg, uint8_t **out_buf) {
         // Subfield 2: Float array data (each float → network byte order)
         for (uint32_t j = 0; j < msg->arr_lens[i]; j++) {
             // Convert float to uint32_t for byte order conversion (IEEE 754 memory layout)
-            uint32_t float_val = my_htonl(*(uint32_t *)&(msg->data_arrays[i][j]));
-            memcpy(p, &float_val, FLOAT_BYTES);
-            p += FLOAT_BYTES;
+            uint16_t float_val = my_htons(*(uint16_t *)&(msg->data_arrays[i][j]));
+            memcpy(p, &float_val, FP16_BYTES);
+            p += FP16_BYTES;
         }
     }
 
-    return (int)total_len; // Return total serialized length
+    return (int)(total_len + 4); // Return total serialized length
 }
 
 // Deserialization core function
@@ -126,9 +135,9 @@ int deserialize(const uint8_t *bin_data, NpuRpcData *msg) {
     // Allocate array for storing each array's length
     msg->arr_lens = (uint32_t *)malloc(msg->arr_count * sizeof(uint32_t));
     // Allocate 2D array for float data (first level)
-    msg->data_arrays = (float **)malloc(msg->arr_count * sizeof(float *));
+    msg->data_arrays = (uint16_t **)malloc(msg->arr_count * sizeof(uint16_t *));
     if (msg->arr_lens == NULL || msg->data_arrays == NULL) {
-        printf("deserialize: Malloc failed for array len/data %ld,%ld\n", msg->arr_count, msg->arr_count);
+        printf("deserialize: Malloc failed for array len/data\n");
         free_float_array_msg(msg); // Free already allocated memory
         return -1;
     }
@@ -146,20 +155,20 @@ int deserialize(const uint8_t *bin_data, NpuRpcData *msg) {
         }
 
         // Allocate memory for current float array data
-        msg->data_arrays[i] = (float *)malloc(msg->arr_lens[i] * sizeof(float));
+        msg->data_arrays[i] = (uint16_t *)malloc(msg->arr_lens[i] * sizeof(uint16_t));
         if (msg->data_arrays[i] == NULL) {
-            printf("deserialize: Malloc failed for array %ld data %ld\n", i, msg->arr_lens[i]);
+            printf("deserialize: Malloc failed for array %ld data\n", i);
             free_float_array_msg(msg);
             return -1;
         }
 
         // Parse float array data (each float: network → host)
         for (uint32_t j = 0; j < msg->arr_lens[i]; j++) {
-            uint32_t float_val_be;
-            memcpy(&float_val_be, bin_data + ptr, FLOAT_BYTES);
+            uint16_t float_val_be;
+            memcpy(&float_val_be, bin_data + ptr, FP16_BYTES);
             // Convert back to float (network → host then cast)
-            *(uint32_t *)&(msg->data_arrays[i][j]) = my_ntohl(float_val_be);
-            ptr += FLOAT_BYTES;
+            *(uint16_t *)&(msg->data_arrays[i][j]) = my_ntohs(float_val_be);
+            ptr += FP16_BYTES;
         }
     }
 

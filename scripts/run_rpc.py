@@ -56,7 +56,7 @@ def handle_rpc_response():
         # Read LLAMA_DATA_SIZE bytes
         inferior = gdb.selected_inferior()
         data_len = inferior.read_memory(LLAMA_DATA_TX_START, 4)
-        data_len_int = int.from_bytes(bytes(data_len), byteorder='little', signed=True)
+        data_len_int = int.from_bytes(bytes(data_len), byteorder='big')
         print(f"rsp_len:{data_len_int}")
         if data_len_int <= 0:
             print(f"date len invalid")
