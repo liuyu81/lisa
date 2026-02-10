@@ -10,6 +10,7 @@
 #include "npx_apis/tensor_api/tensor_gtoa.hpp"
 #include "npx_apis/tensor_api/tensor_gtoa_binary_mm.hpp"
 #include "npx_apis/utils/plic_utils.hpp"
+#include "npx_apis/utils/npu_mem_utils.hpp"
 
 namespace tensor::v200 {
 // input and output tensor shape from high to low [dep][h][w][grp][chn]
@@ -46,10 +47,12 @@ act_hlapi_t gtoa_binary_op_base(act_dtype_t in0tp, act_dtype_t in1tp,
   i1buf = impl_spec_container_t<buffer_t>(in1);
   outbuf = impl_spec_container_t<buffer_t>(out);
 
+#if 0
   printf("shps.ishape: [%d, %d, %d, %d, %d]\n", shps.ishape[0], shps.ishape[1],
          shps.ishape[2], shps.ishape[3], shps.ishape[4]);
   printf("shps.oshape: [%d, %d, %d, %d, %d]\n", shps.oshape[0], shps.oshape[1],
          shps.oshape[2], shps.oshape[3], shps.oshape[4]);
+#endif
 
   bin_pars.init_l1_input0(i0buf);
   bin_pars.init_l1_input1(i1buf);
