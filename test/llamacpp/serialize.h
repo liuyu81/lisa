@@ -12,6 +12,7 @@
 // Configuration Constants (unified for client and server)
 #define MAX_FUNC_NAME_LEN 255  // Max length of processing function name
 #define FLOAT_BYTES       4    // 32-bit float = 4 Bytes (IEEE 754)
+#define FP16_BYTES        2    // 16-bit float = 2 Bytes (IEEE 754)
 #define BUF_SIZE          0x80000 // Default buffer size for socket recv/send
 
 // Data structure for multi float arrays (for serialization/deserialization)
@@ -20,7 +21,7 @@ typedef struct {
     char func_name[MAX_FUNC_NAME_LEN + 1]; // +1 for ASCII '\0' terminator
     uint32_t arr_count;                    // Number of float arrays (≥1)
     uint32_t *arr_lens;                     // Dynamic array: length of each float array
-    float **data_arrays;                   // 2D dynamic array: multi float arrays data
+    uint16_t **data_arrays;                   // 2D dynamic array: multi float arrays data
 } NpuRpcData;
 
 /**
@@ -30,7 +31,7 @@ typedef struct {
  * @return Total length of serialized byte stream (≥0 for success, -1 for failure)
  * @note out_buf is allocated inside this function, must call free(out_buf) after use
  */
-int serialize(const NpuRpcData *msg, uint8_t **out_buf);
+int serialize(const NpuRpcData *msg, uint8_t *out_buf);
 
 /**
  * @brief Deserialize binary byte stream to NpuRpcData (host byte order)
