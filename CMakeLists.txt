@@ -1,6 +1,7 @@
 cmake_minimum_required(VERSION 3.16.3)
 
 set(LISA_ROOT_DIR ${CMAKE_CURRENT_SOURCE_DIR})
+set(LISA_SCRIPT_DIR ${CMAKE_CURRENT_SOURCE_DIR}/scripts)
 set(LISA_SRC_DIR ${LISA_ROOT_DIR}/src)
 set(CMAKE_EXT_DIR ${LISA_ROOT_DIR}/cmake)
 
