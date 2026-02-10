@@ -61,7 +61,7 @@ def handle_rpc_response():
         if data_len_int <= 0:
             print(f"date len invalid")
             return None
-        memory_data = inferior.read_memory(LLAMA_DATA_TX_START + 4, data_len_int)
+        memory_data = inferior.read_memory(LLAMA_DATA_TX_START, data_len_int + 4)
         #print(f"rpc response data: {memory_data}")
             
     except gdb.error as e:
