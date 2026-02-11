@@ -1,6 +1,6 @@
 add_library(lisa STATIC)
 
-target_include_directories(lisa PUBLIC ${LISA_ROOT_DIR}/include)
+target_include_directories(lisa PUBLIC ${LISA_ROOT_DIR}/include ${LISA_ROOT_DIR}/lisa)
 
 set_target_properties(
   lisa PROPERTIES
