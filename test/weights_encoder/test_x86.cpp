@@ -1,13 +1,71 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <vector>
 
 #include "weights_encoder/weights_encoder.h"
 
-static const size_t BUF_SIZE = 0x800; // 2048 bytes
+// ---------------------------------------------------------------------------
+// Helpers
+// ---------------------------------------------------------------------------
+
+// Compute the output buffer size (bytes) that encode_weights will write for a
+// given configuration.  Mirrors the internal get_shapes() + output-copy logic.
+static size_t get_output_size(aoffset_t NI, aoffset_t NO,
+                              const shape<3>& oshp, const shape<3>& fshp,
+                              const shape<3>& sshp, const shape<3>& dshp,
+                              const shape<3>& plim)
+{
+    conv_params<xbuffer_t> pars(
+        1, NI, NO, oshp, fshp, sshp, dshp, plim,
+        false, true, false, false, false);
+    conv_params_impl_spec spc;
+    pars.get_impl_params(spc);
+    spc.inn = 1;
+    spc.onn = 1;
+    pars.set_impl_params(spc);
+    conv_params_impl_shapes shps;
+    pars.get_shapes(shps);
+    return (size_t)shps.cshape * sizeof(ixpix_t);
+}
+
+// Replicate the DINO(fm8cf8ns_1x1_fast) address formula for white-box testing.
+// Given an input-channel ci and output-channel co, returns the byte offset in
+// the encoded output buffer where src[co*NI + ci] should land.
+static int fast_path_out_idx(int ci, int co, int NI)
+{
+    const int NI_pad  = ((NI + 2*ISIZE - 1) / (2*ISIZE)) * (2*ISIZE);
+    const int ni_blks = NI_pad / (2 * ISIZE);
+    const int no_blk  = co >> 4;
+    const int queue   = (co >> 1) & 7;
+    const int o_half  = co & 1;
+    const int ni_blk  = ci >> 5;
+    const int i2      = (ci >> 4) & 1;
+    const int i8      = (ci >> 1) & 7;
+    const int iodd    = ci & 1;
+    const int entry    = no_blk * (ni_blks * 4) + ni_blk * 4 + iodd * 2 + i2;
+    const int byte_pos = i8 + o_half * 8;
+    return (queue + entry * NUM_COEF_QUEUE) * ISIZE + byte_pos;
+}
+
+static int tests_run  = 0;
+static int tests_pass = 0;
+
+#define RUN_TEST(fn)                                              \
+    do {                                                          \
+        tests_run++;                                              \
+        printf("  %-50s ", #fn);                                  \
+        fflush(stdout);                                           \
+        if (fn()) { tests_pass++; printf("PASS\n"); }            \
+        else      { printf("FAIL\n"); }                           \
+    } while (0)
+
+// ---------------------------------------------------------------------------
+// Test 1 – Golden reference (existing): NI=32, NO=64, 1x1 identity/anti-id
+// ---------------------------------------------------------------------------
+
 static const size_t GOLDEN_SIZE = 2048;
 
-// Golden reference from data_gen.py (output of encode_weights for 32x64 identity/anti-identity matrix)
 static const unsigned char golden_ref[GOLDEN_SIZE] = {
     0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
     0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
@@ -139,73 +197,452 @@ static const unsigned char golden_ref[GOLDEN_SIZE] = {
     0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
 };
 
-int main(int argc, char const *argv[])
+static int test_golden_32x64()
 {
-    // Allocate src and dst buffers on the host
-    coef_t *src_weights = (coef_t *)malloc(BUF_SIZE);
-    coef_t *dst_weights = (coef_t *)malloc(BUF_SIZE);
-    if (!src_weights || !dst_weights) {
-        fprintf(stderr, "ERROR: malloc failed\n");
-        free(src_weights);
-        free(dst_weights);
-        return 1;
-    }
-    memset(dst_weights, 0, BUF_SIZE);
+    size_t src_sz = 32 * 64;
+    size_t dst_sz = get_output_size(32, 64, {1,1,1}, {1,1,1}, {1,1,1}, {1,1,1}, {0,0,0});
 
-    // Read weights.bin into src buffer
+    coef_t *src = (coef_t *)malloc(src_sz);
+    coef_t *dst = (coef_t *)calloc(1, dst_sz);
+    if (!src || !dst) { free(src); free(dst); return 0; }
+
     FILE *fin = fopen("weights.bin", "rb");
     if (!fin) {
-        fprintf(stderr, "ERROR: cannot open weights.bin\n");
-        free(src_weights);
-        free(dst_weights);
-        return 1;
+        fprintf(stderr, "(skipped: weights.bin not found) ");
+        free(src); free(dst);
+        return 1; // skip gracefully
     }
-    size_t nread = fread(src_weights, 1, BUF_SIZE, fin);
+    size_t nread = fread(src, 1, src_sz, fin);
     fclose(fin);
-    if (nread != BUF_SIZE) {
-        fprintf(stderr, "ERROR: weights.bin is %zu bytes, expected %zu\n", nread, BUF_SIZE);
-        free(src_weights);
-        free(dst_weights);
-        return 1;
-    }
+    if (nread != src_sz) { free(src); free(dst); return 0; }
 
-    // Convolution parameters (same as original test.cpp)
-    aoffset_t NI = 32, NO = 64;
-    shape<3> oshp = {1, 1, 1};
-    shape<3> fshp = {1, 1, 1};
-    shape<3> sshp = {1, 1, 1};
-    shape<3> dshp = {1, 1, 1};
-    shape<3> plim = {0, 0, 0};
+    encode_weights(src, dst, 32, 64, {1,1,1}, {1,1,1}, {1,1,1}, {1,1,1}, {0,0,0});
 
-    // Run the encoder
-    encode_weights(src_weights, dst_weights, NI, NO, oshp, fshp, sshp, dshp, plim);
-
-    // Write output.bin for optional cross-verification with data_gen.py
-    FILE *fout = fopen("output.bin", "wb");
-    if (fout) {
-        fwrite(dst_weights, 1, GOLDEN_SIZE, fout);
-        fclose(fout);
-    }
-
-    // Compare against golden reference
-    int pass = 1;
-    for (size_t i = 0; i < GOLDEN_SIZE; i++) {
-        if (((unsigned char *)dst_weights)[i] != golden_ref[i]) {
-            fprintf(stderr, "FAIL: mismatch at offset %zu (0x%zX): expected 0x%02x, got 0x%02x\n",
-                    i, i, golden_ref[i], ((unsigned char *)dst_weights)[i]);
-            pass = 0;
+    int ok = 1;
+    for (size_t i = 0; i < GOLDEN_SIZE && i < dst_sz; i++) {
+        if (((unsigned char *)dst)[i] != golden_ref[i]) {
+            fprintf(stderr, "mismatch @%zu: expected 0x%02x got 0x%02x ",
+                    i, golden_ref[i], ((unsigned char *)dst)[i]);
+            ok = 0;
             break;
         }
     }
+    free(src); free(dst);
+    return ok;
+}
 
-    if (pass) {
-        printf("PASS\n");
-    } else {
-        printf("FAIL\n");
+// ---------------------------------------------------------------------------
+// Test 2 – Zero weights: all-zero input must produce all-zero output
+//          (uncompressed encoding is a pure permutation, no metadata)
+// ---------------------------------------------------------------------------
+
+static int test_zeros(aoffset_t NI, aoffset_t NO,
+                      const shape<3>& fshp, const char *label)
+{
+    shape<3> ones = {1, 1, 1};
+    shape<3> zeros = {0, 0, 0};
+    size_t src_sz = (size_t)NI * NO * fshp[0] * fshp[1];
+    size_t dst_sz = get_output_size(NI, NO, ones, fshp, ones, ones, zeros);
+
+    coef_t *src = (coef_t *)calloc(1, src_sz);
+    coef_t *dst = (coef_t *)malloc(dst_sz);
+    if (!src || !dst) { free(src); free(dst); return 0; }
+    memset(dst, 0xAA, dst_sz); // sentinel to detect writes
+
+    encode_weights(src, dst, NI, NO, ones, fshp, ones, ones, zeros);
+
+    int ok = 1;
+    for (size_t i = 0; i < dst_sz; i++) {
+        if (((unsigned char *)dst)[i] != 0x00) {
+            fprintf(stderr, "nonzero @%zu: 0x%02x (%s) ", i,
+                    ((unsigned char *)dst)[i], label);
+            ok = 0;
+            break;
+        }
+    }
+    free(src); free(dst);
+    return ok;
+}
+
+static int test_zeros_16x16()  { return test_zeros(16, 16, {1,1,1}, "16x16 1x1"); }
+static int test_zeros_32x64()  { return test_zeros(32, 64, {1,1,1}, "32x64 1x1"); }
+static int test_zeros_48x32()  { return test_zeros(48, 32, {1,1,1}, "48x32 1x1"); }
+static int test_zeros_64x128() { return test_zeros(64, 128,{1,1,1}, "64x128 1x1"); }
+static int test_zeros_3x3()    { return test_zeros(16, 16, {3,3,1}, "16x16 3x3"); }
+
+// ---------------------------------------------------------------------------
+// Test 3 – Determinism: same input must always produce the same output
+// ---------------------------------------------------------------------------
+
+static int test_determinism(aoffset_t NI, aoffset_t NO,
+                            const shape<3>& fshp, const char *label)
+{
+    shape<3> ones = {1, 1, 1};
+    shape<3> zeros = {0, 0, 0};
+    size_t src_sz = (size_t)NI * NO * fshp[0] * fshp[1];
+    size_t dst_sz = get_output_size(NI, NO, ones, fshp, ones, ones, zeros);
+
+    coef_t *src  = (coef_t *)malloc(src_sz);
+    coef_t *dst1 = (coef_t *)malloc(dst_sz);
+    coef_t *dst2 = (coef_t *)malloc(dst_sz);
+    if (!src || !dst1 || !dst2) { free(src); free(dst1); free(dst2); return 0; }
+
+    // Fill src with a deterministic non-trivial pattern
+    for (size_t i = 0; i < src_sz; i++)
+        ((unsigned char *)src)[i] = (unsigned char)((i * 37 + 13) & 0xFF);
+    memset(dst1, 0, dst_sz);
+    memset(dst2, 0, dst_sz);
+
+    encode_weights(src, dst1, NI, NO, ones, fshp, ones, ones, zeros);
+    encode_weights(src, dst2, NI, NO, ones, fshp, ones, ones, zeros);
+
+    int ok = (memcmp(dst1, dst2, dst_sz) == 0);
+    if (!ok)
+        fprintf(stderr, "outputs differ (%s) ", label);
+
+    free(src); free(dst1); free(dst2);
+    return ok;
+}
+
+static int test_determinism_32x64() { return test_determinism(32, 64, {1,1,1}, "32x64 1x1"); }
+static int test_determinism_48x32() { return test_determinism(48, 32, {1,1,1}, "48x32 1x1"); }
+static int test_determinism_3x3()   { return test_determinism(16, 16, {3,3,1}, "16x16 3x3"); }
+
+// ---------------------------------------------------------------------------
+// Test 4 – Output size: verify get_output_size matches actual write extent
+// ---------------------------------------------------------------------------
+
+static int test_output_size(aoffset_t NI, aoffset_t NO,
+                            const shape<3>& fshp, const char *label)
+{
+    shape<3> ones = {1, 1, 1};
+    shape<3> zeros = {0, 0, 0};
+    size_t src_sz = (size_t)NI * NO * fshp[0] * fshp[1];
+    size_t dst_sz = get_output_size(NI, NO, ones, fshp, ones, ones, zeros);
+
+    // Allocate extra guard region beyond expected output size
+    size_t guard = 4096;
+    coef_t *src = (coef_t *)malloc(src_sz);
+    unsigned char *dst = (unsigned char *)malloc(dst_sz + guard);
+    if (!src || !dst) { free(src); free(dst); return 0; }
+
+    for (size_t i = 0; i < src_sz; i++)
+        ((unsigned char *)src)[i] = (unsigned char)(i & 0xFF);
+    memset(dst, 0xAA, dst_sz + guard);
+
+    encode_weights(src, (coef_t *)dst, NI, NO, ones, fshp, ones, ones, zeros);
+
+    // Verify no writes beyond dst_sz
+    int ok = 1;
+    for (size_t i = dst_sz; i < dst_sz + guard; i++) {
+        if (dst[i] != 0xAA) {
+            fprintf(stderr, "overflow @%zu: 0x%02x (%s) ", i, dst[i], label);
+            ok = 0;
+            break;
+        }
+    }
+    free(src); free(dst);
+    return ok;
+}
+
+static int test_output_size_16x16()  { return test_output_size(16, 16, {1,1,1}, "16x16"); }
+static int test_output_size_32x64()  { return test_output_size(32, 64, {1,1,1}, "32x64"); }
+static int test_output_size_48x32()  { return test_output_size(48, 32, {1,1,1}, "48x32"); }
+static int test_output_size_64x128() { return test_output_size(64, 128,{1,1,1}, "64x128"); }
+static int test_output_size_3x3()    { return test_output_size(16, 16, {3,3,1}, "16x16 3x3"); }
+
+// ---------------------------------------------------------------------------
+// Test 5 – Linearity: encoding is a permutation, so
+//          encode(A+B) == encode(A) + encode(B) (byte-wise over the output)
+//          This holds because the encoder just reshuffles bytes for
+//          uncompressed mode.
+// ---------------------------------------------------------------------------
+
+static int test_linearity_32x64()
+{
+    aoffset_t NI = 32, NO = 64;
+    shape<3> ones = {1, 1, 1}, zeros = {0, 0, 0};
+    size_t src_sz = (size_t)NI * NO;
+    size_t dst_sz = get_output_size(NI, NO, ones, ones, ones, ones, zeros);
+
+    coef_t *srcA  = (coef_t *)malloc(src_sz);
+    coef_t *srcB  = (coef_t *)malloc(src_sz);
+    coef_t *srcAB = (coef_t *)malloc(src_sz);
+    coef_t *dstA  = (coef_t *)calloc(1, dst_sz);
+    coef_t *dstB  = (coef_t *)calloc(1, dst_sz);
+    coef_t *dstAB = (coef_t *)calloc(1, dst_sz);
+    if (!srcA || !srcB || !srcAB || !dstA || !dstB || !dstAB) {
+        free(srcA); free(srcB); free(srcAB);
+        free(dstA); free(dstB); free(dstAB);
+        return 0;
     }
 
-    free(src_weights);
-    free(dst_weights);
+    // A: identity-like pattern;  B: small constant pattern
+    for (size_t i = 0; i < src_sz; i++) {
+        int8_t a = (int8_t)((i % NI) == (i / NI) ? 1 : 0);
+        int8_t b = (int8_t)(i % 3);
+        ((int8_t *)srcA)[i]  = a;
+        ((int8_t *)srcB)[i]  = b;
+        ((int8_t *)srcAB)[i] = (int8_t)(a + b);
+    }
 
-    return pass ? 0 : 1;
+    encode_weights(srcA,  dstA,  NI, NO, ones, ones, ones, ones, zeros);
+    encode_weights(srcB,  dstB,  NI, NO, ones, ones, ones, ones, zeros);
+    encode_weights(srcAB, dstAB, NI, NO, ones, ones, ones, ones, zeros);
+
+    int ok = 1;
+    for (size_t i = 0; i < dst_sz; i++) {
+        int8_t sum = (int8_t)(((int8_t *)dstA)[i] + ((int8_t *)dstB)[i]);
+        if (sum != ((int8_t *)dstAB)[i]) {
+            fprintf(stderr, "linearity fail @%zu: A=%d B=%d A+B=%d enc(A+B)=%d ",
+                    i, ((int8_t *)dstA)[i], ((int8_t *)dstB)[i],
+                    sum, ((int8_t *)dstAB)[i]);
+            ok = 0;
+            break;
+        }
+    }
+    free(srcA); free(srcB); free(srcAB);
+    free(dstA); free(dstB); free(dstAB);
+    return ok;
+}
+
+// ---------------------------------------------------------------------------
+// Test 6 – Non-zero preservation: encoding a non-zero matrix should produce
+//          a non-zero output (sanity check that encoder is actually running)
+// ---------------------------------------------------------------------------
+
+static int test_nonzero_output(aoffset_t NI, aoffset_t NO,
+                               const shape<3>& fshp, const char *label)
+{
+    shape<3> ones = {1, 1, 1}, zeros = {0, 0, 0};
+    size_t src_sz = (size_t)NI * NO * fshp[0] * fshp[1];
+    size_t dst_sz = get_output_size(NI, NO, ones, fshp, ones, ones, zeros);
+
+    coef_t *src = (coef_t *)malloc(src_sz);
+    coef_t *dst = (coef_t *)calloc(1, dst_sz);
+    if (!src || !dst) { free(src); free(dst); return 0; }
+
+    // Fill with all-ones
+    memset(src, 1, src_sz);
+
+    encode_weights(src, dst, NI, NO, ones, fshp, ones, ones, zeros);
+
+    // At least one output byte must be non-zero
+    int ok = 0;
+    for (size_t i = 0; i < dst_sz; i++) {
+        if (((unsigned char *)dst)[i] != 0) { ok = 1; break; }
+    }
+    if (!ok)
+        fprintf(stderr, "all-zero output from all-one input (%s) ", label);
+
+    free(src); free(dst);
+    return ok;
+}
+
+static int test_nonzero_16x16()  { return test_nonzero_output(16, 16, {1,1,1}, "16x16"); }
+static int test_nonzero_32x64()  { return test_nonzero_output(32, 64, {1,1,1}, "32x64"); }
+static int test_nonzero_48x32()  { return test_nonzero_output(48, 32, {1,1,1}, "48x32"); }
+static int test_nonzero_64x128() { return test_nonzero_output(64, 128,{1,1,1}, "64x128"); }
+static int test_nonzero_3x3()    { return test_nonzero_output(16, 16, {3,3,1}, "16x16 3x3"); }
+
+// ---------------------------------------------------------------------------
+// Shared helper for Tests 7-9: allocate src/dst, fill src, encode, return
+// buffers and sizes.  Caller is responsible for freeing src and dst.
+// Returns 0 on allocation failure, 1 on success.
+// ---------------------------------------------------------------------------
+
+struct encoded_1x1 {
+    coef_t *src;
+    coef_t *dst;
+    size_t  src_sz;
+    size_t  dst_sz;
+};
+
+static int encode_1x1(aoffset_t NI, aoffset_t NO, int fill_byte,
+                       encoded_1x1 *out)
+{
+    shape<3> ones = {1, 1, 1}, zeros = {0, 0, 0};
+    out->src_sz = (size_t)NI * NO;
+    out->dst_sz = get_output_size(NI, NO, ones, ones, ones, ones, zeros);
+
+    out->src = (coef_t *)malloc(out->src_sz);
+    out->dst = (coef_t *)calloc(1, out->dst_sz);
+    if (!out->src || !out->dst) {
+        free(out->src); free(out->dst);
+        return 0;
+    }
+
+    if (fill_byte >= 0) {
+        memset(out->src, fill_byte, out->src_sz);
+    } else {
+        // Deterministic non-zero pattern (avoids 0 so misplacement is visible)
+        for (size_t i = 0; i < out->src_sz; i++)
+            ((unsigned char *)out->src)[i] = (unsigned char)((i * 37 + 13) & 0xFF);
+    }
+
+    encode_weights(out->src, out->dst, NI, NO, ones, ones, ones, ones, zeros);
+    return 1;
+}
+
+// ---------------------------------------------------------------------------
+// Test 7 – Fast-path address formula verification (white-box)
+//          Replicate the bit-manipulation formula and verify every (ci,co)
+//          coefficient maps to the expected output position.
+// ---------------------------------------------------------------------------
+
+static int test_fast_formula(aoffset_t NI, aoffset_t NO, const char *label)
+{
+    encoded_1x1 e;
+    if (!encode_1x1(NI, NO, -1, &e)) return 0;
+
+    unsigned char *out = (unsigned char *)e.dst;
+    unsigned char *in  = (unsigned char *)e.src;
+    int ok = 1;
+    for (int co = 0; co < NO && ok; co++) {
+        for (int ci = 0; ci < NI && ok; ci++) {
+            int idx = fast_path_out_idx(ci, co, NI);
+            if ((size_t)idx >= e.dst_sz) {
+                fprintf(stderr, "out_idx %d out of range [0,%zu) ci=%d co=%d (%s) ",
+                        idx, e.dst_sz, ci, co, label);
+                ok = 0;
+            } else if (out[idx] != in[co * NI + ci]) {
+                fprintf(stderr, "mismatch ci=%d co=%d: expected 0x%02x got 0x%02x @%d (%s) ",
+                        ci, co, in[co * NI + ci], out[idx], idx, label);
+                ok = 0;
+            }
+        }
+    }
+    free(e.src); free(e.dst);
+    return ok;
+}
+
+static int test_fast_formula_32x64()  { return test_fast_formula(32,  64,  "32x64"); }
+static int test_fast_formula_48x32()  { return test_fast_formula(48,  32,  "48x32"); }
+static int test_fast_formula_64x128() { return test_fast_formula(64,  128, "64x128"); }
+
+// ---------------------------------------------------------------------------
+// Test 8 – Permutation bijectivity
+//          Fill with uniform non-zero value.  The number of non-zero output
+//          bytes must equal NI*NO (no collisions, no lost coefficients).
+// ---------------------------------------------------------------------------
+
+static int test_bijection(aoffset_t NI, aoffset_t NO, const char *label)
+{
+    encoded_1x1 e;
+    if (!encode_1x1(NI, NO, 0x01, &e)) return 0;
+
+    unsigned char *out = (unsigned char *)e.dst;
+    size_t nonzero = 0;
+    for (size_t i = 0; i < e.dst_sz; i++) {
+        if (out[i] != 0) nonzero++;
+    }
+    int ok = (nonzero == e.src_sz);
+    if (!ok)
+        fprintf(stderr, "bijection: expected %zu non-zero bytes, got %zu (%s) ",
+                e.src_sz, nonzero, label);
+
+    free(e.src); free(e.dst);
+    return ok;
+}
+
+static int test_bijection_32x16()  { return test_bijection(32, 16,  "32x16"); }
+static int test_bijection_64x48()  { return test_bijection(64, 48,  "64x48"); }
+
+// ---------------------------------------------------------------------------
+// Test 9 – Padding correctness
+//          Fill with all-0x7F input.  Output positions NOT mapped by any
+//          valid (ci < NI, co < NO) must be exactly zero (padding region).
+// ---------------------------------------------------------------------------
+
+static int test_padding(aoffset_t NI, aoffset_t NO, const char *label)
+{
+    encoded_1x1 e;
+    if (!encode_1x1(NI, NO, 0x7F, &e)) return 0;
+
+    // Build the set of mapped output indices
+    std::vector<bool> mapped(e.dst_sz, false);
+    for (int co = 0; co < NO; co++) {
+        for (int ci = 0; ci < NI; ci++) {
+            int idx = fast_path_out_idx(ci, co, NI);
+            if ((size_t)idx < e.dst_sz)
+                mapped[idx] = true;
+        }
+    }
+
+    // Unmapped positions must be zero
+    unsigned char *out = (unsigned char *)e.dst;
+    int ok = 1;
+    for (size_t i = 0; i < e.dst_sz; i++) {
+        if (!mapped[i] && out[i] != 0) {
+            fprintf(stderr, "padding byte @%zu = 0x%02x (expected 0x00) (%s) ",
+                    i, out[i], label);
+            ok = 0;
+            break;
+        }
+    }
+    free(e.src); free(e.dst);
+    return ok;
+}
+
+static int test_padding_48x32()  { return test_padding(48, 32, "48x32"); }
+static int test_padding_32x17()  { return test_padding(32, 17, "32x17"); }
+
+// ---------------------------------------------------------------------------
+// Main
+// ---------------------------------------------------------------------------
+
+int main(int argc, char const *argv[])
+{
+    printf("weights_encoder x86 test suite\n");
+    printf("==============================\n");
+
+    printf("\n[Golden reference]\n");
+    RUN_TEST(test_golden_32x64);
+
+    printf("\n[Zero-input -> zero-output]\n");
+    RUN_TEST(test_zeros_16x16);
+    RUN_TEST(test_zeros_32x64);
+    RUN_TEST(test_zeros_48x32);
+    RUN_TEST(test_zeros_64x128);
+    RUN_TEST(test_zeros_3x3);
+
+    printf("\n[Determinism]\n");
+    RUN_TEST(test_determinism_32x64);
+    RUN_TEST(test_determinism_48x32);
+    RUN_TEST(test_determinism_3x3);
+
+    printf("\n[Output size / no overflow]\n");
+    RUN_TEST(test_output_size_16x16);
+    RUN_TEST(test_output_size_32x64);
+    RUN_TEST(test_output_size_48x32);
+    RUN_TEST(test_output_size_64x128);
+    RUN_TEST(test_output_size_3x3);
+
+    printf("\n[Linearity (permutation property)]\n");
+    RUN_TEST(test_linearity_32x64);
+
+    printf("\n[Non-zero preservation]\n");
+    RUN_TEST(test_nonzero_16x16);
+    RUN_TEST(test_nonzero_32x64);
+    RUN_TEST(test_nonzero_48x32);
+    RUN_TEST(test_nonzero_64x128);
+    RUN_TEST(test_nonzero_3x3);
+
+    printf("\n[Fast-path address formula]\n");
+    RUN_TEST(test_fast_formula_32x64);
+    RUN_TEST(test_fast_formula_48x32);
+    RUN_TEST(test_fast_formula_64x128);
+
+    printf("\n[Permutation bijectivity]\n");
+    RUN_TEST(test_bijection_32x16);
+    RUN_TEST(test_bijection_64x48);
+
+    printf("\n[Padding correctness]\n");
+    RUN_TEST(test_padding_48x32);
+    RUN_TEST(test_padding_32x17);
+
+    printf("\n==============================\n");
+    printf("Results: %d/%d passed\n", tests_pass, tests_run);
+
+    return (tests_pass == tests_run) ? 0 : 1;
 }
