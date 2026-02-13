@@ -204,8 +204,7 @@ void coef_enc(
               // outputs, buffers preallocated by caller
               xbuffer_t<ixpix_t>&                       // NOLINT [runtime/references]
               obuf,                                   // output encoded coefficient tensor
-              size_t&                       olen,       // size of used coefficient buffer in bytes
-              bool                          force_slow  // force slow path for testing
+              size_t&                       olen        // size of used coefficient buffer in bytes
               ) {
   // allocate dummy zero points
   xbuffer_t<coef_t> cb = tbuf.split(static_cast<size_t>(icf.get_dim(4)*icf.get_dim(5)));
@@ -237,7 +236,7 @@ void coef_enc(
         DINO(gfm16cf8ns_1x1)(icf, zdummy, tbuf, coef_mode, cf_4b, false/*cf_zp*/, obuf, olen);
       } else if ((icf.get_dim(4) == icf.get_dim(0)) && ((icf.get_dim(0) % (2*ISIZE)) == 0)) {
         DINO(fm8cf8ns_1x1)(icf, zdummy, tbuf, coef_mode, cf_4b, false/*cf_zp*/
-                           , inn, onn, obuf, olen, force_slow);
+                           , inn, onn, obuf, olen);
       } else {
         DINO(gfm8cf8ns_1x1)(icf, zdummy, tbuf, coef_mode, cf_4b, false/*cf_zp*/, obuf, olen);
       }
@@ -248,7 +247,7 @@ void coef_enc(
       DINO(fm16cf8ns_1x1)(icf, zdummy, tbuf, coef_mode, cf_4b, false/*cf_zp*/, obuf, olen);
     } else {
       DINO(fm8cf8ns_1x1)(icf, zdummy, tbuf, coef_mode, cf_4b, false/*cf_zp*/
-                         , inn, onn, obuf, olen, force_slow);
+                         , inn, onn, obuf, olen);
     }
     break;
   case NINO(conv_mode_1x1):

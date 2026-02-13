@@ -172,8 +172,7 @@ class conv_params : public conv_base<B> {
   void coef_enc(const tensor_t<coef_t,7,xbuffer_t>&      icf,    // input coefficients [Grp][Cout/Grp][Fd][Fh][Fw][Cin/Grp][Coef h/l], h/l only for cf16 mode
                 // outputs, buffers preallocated by caller
                 conv_params_impl_coef<xbuffer_t>&        obuf,   // output encoded coefficients
-                xbuffer_t<coef_t>&                       tbuf,   // temporary xbuf
-                bool                                     force_slow = false  // force slow path for testing
+                xbuffer_t<coef_t>&                       tbuf    // temporary xbuf
                 );
   void coef_enc(const tensor_t<coef_t,6,xbuffer_t>&      icf,    // input coefficients [Grp][Cout/Grp][Fd][Fh][Fw][Cin/Grp], 8b only
                 const tensor_t<coef_t,1,xbuffer_t>&      izp,    // input zero-points [Cout]
