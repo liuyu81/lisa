@@ -1000,14 +1000,14 @@ static void DINO(fm8cf8ns_1x1)(const tensor_t<coef_t,6,xbuffer_t>&     icf,     
                                int                                     onn,       // inner output loop
                                // outputs, buffers preallocated by caller
                                xbuffer_t<ixpix_t>&                     obuf,      // output encoded coefficient tensor
-                               size_t&                                 olen       // size of used coefficient buffer in ixpix_t
+                               size_t&                                 olen,      // size of used coefficient buffer in ixpix_t
+                               bool                                    force_slow = false  // force slow path for testing
                                ) {
   // Fast path: uncompressed, 8b, no zero-point, inn=1, onn=1
-  if (inn == 1 && onn == 1 && coef_mode == coef_mode_uncompressed && !cf_4b && !cf_zp) {
+  if (!force_slow && inn == 1 && onn == 1 && coef_mode == coef_mode_uncompressed && !cf_4b && !cf_zp) {
     DINO(fm8cf8ns_1x1_fast)(icf, obuf, olen);
     return;
   }
-  // std::cout<<__FILE__<<" "<<__LINE__<<std::endl;
   // get shape size
   shape<6> shp0;
   shp0[0] = ((icf.get_dim(0)+2*inn*ISIZE-1)/(2*inn*ISIZE))*2*inn*ISIZE;     // round up to multiple of 2*inn*ISIZE

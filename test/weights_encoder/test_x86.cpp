@@ -588,6 +588,49 @@ static int test_padding_48x32()  { return test_padding(48, 32, "48x32"); }
 static int test_padding_32x17()  { return test_padding(32, 17, "32x17"); }
 
 // ---------------------------------------------------------------------------
+// Test 10 – Fast path vs slow path equivalence
+//           Encode the same weights via both paths and verify bit-identical output.
+// ---------------------------------------------------------------------------
+
+static int test_fast_vs_slow(aoffset_t NI, aoffset_t NO, const char *label)
+{
+    shape<3> ones = {1, 1, 1}, zeros = {0, 0, 0};
+    size_t src_sz = (size_t)NI * NO;
+    size_t dst_sz = get_output_size(NI, NO, ones, ones, ones, ones, zeros);
+
+    coef_t *src      = (coef_t *)malloc(src_sz);
+    coef_t *dst_fast = (coef_t *)calloc(1, dst_sz);
+    coef_t *dst_slow = (coef_t *)calloc(1, dst_sz);
+    if (!src || !dst_fast || !dst_slow) { free(src); free(dst_fast); free(dst_slow); return 0; }
+
+    // Fill with deterministic non-trivial pattern
+    for (size_t i = 0; i < src_sz; i++)
+        ((unsigned char *)src)[i] = (unsigned char)((i * 37 + 13) & 0xFF);
+
+    encode_weights(src, dst_fast, NI, NO, ones, ones, ones, ones, zeros);                    // fast path
+    encode_weights(src, dst_slow, NI, NO, ones, ones, ones, ones, zeros, /*force_slow=*/true); // slow path
+
+    int ok = (memcmp(dst_fast, dst_slow, dst_sz) == 0);
+    if (!ok) {
+        for (size_t i = 0; i < dst_sz; i++) {
+            if (((unsigned char *)dst_fast)[i] != ((unsigned char *)dst_slow)[i]) {
+                fprintf(stderr, "fast/slow mismatch @%zu: fast=0x%02x slow=0x%02x (%s) ",
+                        i, ((unsigned char *)dst_fast)[i], ((unsigned char *)dst_slow)[i], label);
+                break;
+            }
+        }
+    }
+    free(src); free(dst_fast); free(dst_slow);
+    return ok;
+}
+
+static int test_fast_vs_slow_32x64()  { return test_fast_vs_slow(32,  64,  "32x64"); }
+static int test_fast_vs_slow_48x32()  { return test_fast_vs_slow(48,  32,  "48x32"); }
+static int test_fast_vs_slow_64x128() { return test_fast_vs_slow(64,  128, "64x128"); }
+static int test_fast_vs_slow_16x16()  { return test_fast_vs_slow(16,  16,  "16x16"); }
+static int test_fast_vs_slow_32x17()  { return test_fast_vs_slow(32,  17,  "32x17"); }
+
+// ---------------------------------------------------------------------------
 // Main
 // ---------------------------------------------------------------------------
 
@@ -640,6 +683,13 @@ int main(int argc, char const *argv[])
     printf("\n[Padding correctness]\n");
     RUN_TEST(test_padding_48x32);
     RUN_TEST(test_padding_32x17);
+
+    printf("\n[Fast path vs slow path equivalence]\n");
+    RUN_TEST(test_fast_vs_slow_32x64);
+    RUN_TEST(test_fast_vs_slow_48x32);
+    RUN_TEST(test_fast_vs_slow_64x128);
+    RUN_TEST(test_fast_vs_slow_16x16);
+    RUN_TEST(test_fast_vs_slow_32x17);
 
     printf("\n==============================\n");
     printf("Results: %d/%d passed\n", tests_pass, tests_run);

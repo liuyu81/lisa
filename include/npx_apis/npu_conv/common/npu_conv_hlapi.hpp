@@ -221,10 +221,11 @@ void coef_enc(
               int                                 onn,       // inner output loop
               // outputs, buffers preallocated by caller
               xbuffer_t<ixpix_t>&                 obuf,      // output encoded coefficient tensor
-              size_t&                             olen);     // size of used coefficient buffer in bytes
+              size_t&                             olen,      // size of used coefficient buffer in bytes
+              bool                                force_slow = false);  // force slow path for testing
 // encode 8b coefficients with zero-point
 void coef_enc(
-              const tensor_t<coef_t,6,xbuffer_t>& icf,       // input coefficients 
+              const tensor_t<coef_t,6,xbuffer_t>& icf,       // input coefficients
               // [Grp][Cout/Grp][Fd][Fh][Fw][Cin/Grp], 8b only
               const tensor_t<coef_t,1,xbuffer_t>& izp,       // input zero-points [Cout]
               xbuffer_t<coef_t>&                  tbuf,      // temporary xbuf

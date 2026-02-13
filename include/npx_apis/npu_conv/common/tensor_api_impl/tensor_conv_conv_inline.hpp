@@ -1211,7 +1211,8 @@ void conv_params<B>::coef_enc(
                                                 // , h/l only for cf16 mode
     // outputs, buffers preallocated by caller
     conv_params_impl_coef<xbuffer_t>& obuf,  // output encoded coefficients NOLINT[runtime/references]
-    xbuffer_t<coef_t>& tbuf           // allocator for temporary buffers NOLINT [runtime/references]
+    xbuffer_t<coef_t>& tbuf,          // allocator for temporary buffers NOLINT [runtime/references]
+    bool force_slow                    // force slow path for testing
     ) {
   size_t l;
   assert((cf_tp != cf_cfg_bf16_e) && (cf_tp != cf_cfg_fp16_e));
@@ -1234,7 +1235,8 @@ void conv_params<B>::coef_enc(
         impl_spec.inn,         // inner input loop
         impl_spec.onn,         // inner output loop
         obuf.cbuf,             // output encoded coefficient tensor
-        l);                    // size of used coefficient buffer in bytes
+        l,                     // size of used coefficient buffer in bytes
+        force_slow);           // force slow path for testing
   }
   // reduce the buffer size
   obuf.cbuf.set_size(l);

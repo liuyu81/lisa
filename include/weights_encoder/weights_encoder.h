@@ -12,7 +12,8 @@ using namespace tensor::v200;
 
 
 void encode_weights(coef_t * src_weights, coef_t * dst_weights, const aoffset_t NI, const aoffset_t NO,
-              const shape<3> oshp, const shape<3> fshp, const shape<3> sshp, const shape<3> dshp, const shape<3> plim) {
+              const shape<3> oshp, const shape<3> fshp, const shape<3> sshp, const shape<3> dshp, const shape<3> plim,
+              bool force_slow = false) {
     conv_params<xbuffer_t> pars(
         1 /*GRP*/, NI /*NI*/, NO /*NO*/, oshp /*OSHP*/, fshp /*FSHP*/,
         sshp /*SSHP*/, dshp /*DSHP*/, plim /*PLIM*/, false /*UA*/, true /*KA*/,
@@ -55,7 +56,7 @@ void encode_weights(coef_t * src_weights, coef_t * dst_weights, const aoffset_t 
     coef_t *tbuf_base = tbuf.get_base(); // save before coef_enc modifies tbuf
 
     // coef encode
-    pars.coef_enc(citns, impl_cf_xb, tbuf);
+    pars.coef_enc(citns, impl_cf_xb, tbuf, force_slow);
 
     // write to dst_weights
     coef_t *p_impl_cf_xb = reinterpret_cast<coef_t *>(impl_cf_xb.cbuf.get_base());
