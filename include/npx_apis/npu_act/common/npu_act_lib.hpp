@@ -167,9 +167,15 @@ void init_gelu(act_hlapi_t&, act_alay_t, bool);
 #define SIGMOID_PAR_PER_CHAN 3
 void init_sigmoid(act_hlapi_t&, act_alay_t, bool);
 
+
+#define LOOK_TABLE_PAR_PER_CHAN 3
+void init_look_table(act_hlapi_t&, act_alay_t, bool);
+
 //
 // Fused eltwise-op and PReLU activation
 //
+
+
 #define ELTOP_PRELU_PAR_PER_CHAN 6
 // BRB0: prescale for convolution result
 // BRB1: prescale for eltwise add input

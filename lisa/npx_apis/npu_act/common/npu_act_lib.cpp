@@ -1465,6 +1465,26 @@ void init_sigmoid(act_hlapi_t& h, act_alay_t l, bool fp16scl) {  // [NOLINT]
   // end of activation program
 }
 
+void init_look_table(act_hlapi_t& h, act_alay_t l, bool fp16scl) {  // [NOLINT]
+
+  ACT_START(h);
+  //ACT_INST(h, poppars(PFIRST1, SR1), 0);
+  ACT_INST(h, fpopin0(PALWAYS, VR1), 0);
+  ACT_INST(h, lutq0(PALWAYS,VR1), 4);
+  ACT_INST(h, lutq1(PALWAYS, VR2, VR1),6);
+  ACT_INST(h, mac0(PALWAYS, VR3, VR2), 8);
+  ACT_INST(h, mac1(PALWAYS, VR4, VR3), 12);
+  ACT_INST(h, fpushout(PALWAYS, VR4), 16);
+  ACT_END(h);
+  
+    
+    // interpolation
+   
+    
+    // push to output
+  // end of activation program
+}
+
 //
 // Eltwise-operation and PReLU activation program
 // BRB0: prescale for convolution result
