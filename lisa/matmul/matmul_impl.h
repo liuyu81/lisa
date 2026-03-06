@@ -85,20 +85,17 @@ static void matmul_core(const tensor_t<pix_t, 2, B>& input,
     tensor_t<coef_t, 7, xbuffer_t> citns(cibuf, {1, K, 1, 1, 1, N, 1});
 
     // Fill 7D tensor from raw weights.
-    // Raw weights are [K, N] row-major: weight[i][j] = src[i*N + j].
-    // Conv coef layout iterates cin(K) fastest within each cout(N) group,
-    // so we need: coef[cout=j][cin=i] = weight[i][j] (transposed).
+    // Assume caller already provides weights in conv-expected flattened order
+    // (cout-major with cin contiguous), so no extra transpose is performed.
     {
         volatile int8_t* wsrc = (volatile int8_t*)weights.ptr;
-        for (aoffset_t j = 0; j < N; j++) {        // cout
-            for (aoffset_t i = 0; i < K; i++) {    // cin
-                int8_t val = wsrc[i * N + j];
-                raw_cf_ptr[j * K + i] = (coef_t)val;
-            }
+        for (aoffset_t i = 0; i < (aoffset_t)raw_coef_elems; i++) {
+            int8_t val = wsrc[i];
+            raw_cf_ptr[i] = (coef_t)val;
         }
         asm volatile("fence r, r" ::: "memory");
     }
-    printf("[matmul_core] weight transpose done\n");
+    printf("[matmul_core] weight copy done (no transpose)\n");
 
     // Allocate temporary buffer for coef_enc
     coef_t* tbuf_ptr;

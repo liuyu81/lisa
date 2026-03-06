@@ -1,0 +1,15 @@
+# 48 32 64
+inputs:
+  - at: vm
+    addr_offset: 0x0
+    size: 0x600 # 48 x 32
+    file: left_mat.bin
+  - at: vm
+    addr_offset: 0x600
+    size: 0x800 # 32 x 64
+    file: right_mat.bin
+outputs:
+  - at: xm
+    addr_offset: 0x110000
+    size: 0x3000 # 48 x 64 x 4 = 12288
+    file: output_xm.bin
