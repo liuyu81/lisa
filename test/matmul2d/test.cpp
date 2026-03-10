@@ -49,8 +49,8 @@ int main() {
 
     matmul(t_in, t_w, t_out);
 
-    acc_t* dump_ptr = (acc_t*)(xm_base + 0x110000);
-    volatile_write(dump_ptr, out_ptr, M * N * sizeof(acc_t));
+    // acc_t* dump_ptr = (acc_t*)(xm_base + 0x110000);
+    // volatile_write(dump_ptr, out_ptr, M * N * sizeof(acc_t));
 
     return 0;
 }

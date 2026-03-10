@@ -10,6 +10,6 @@ inputs:
     file: right_mat.bin
 outputs:
   - at: xm
-    addr_offset: 0x110000
+    addr_offset: 0x100000
     size: 0x3000 # 48 x 64 x 4 = 12288
     file: output_xm.bin
