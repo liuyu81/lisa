@@ -96,7 +96,7 @@ def main():
 
     try:
         # 连接远程并初始化
-        gdb.execute("target remote yxsh.com:3333")
+        gdb.execute("target remote localhost:3333")
         gdb.execute("set pagination off")
 
         # 清空标准输出
