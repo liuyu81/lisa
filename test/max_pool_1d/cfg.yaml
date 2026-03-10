@@ -1,0 +1,10 @@
+inputs:
+  - at: vm
+    addr_offset: 0x0
+    size: 0x80
+    file: in0.bin
+outputs:
+  - at: vm
+    addr_offset: 0x80
+    size: 0x80
+    file: out.bin
