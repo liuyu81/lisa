@@ -27,3 +27,5 @@ add_subdirectory(sigmoid)
 add_subdirectory(cmse)
 add_subdirectory(ereduce)
 add_subdirectory(mbrsqrt)
+add_subdirectory(rmsnorm)
+
