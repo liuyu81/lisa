@@ -273,10 +273,10 @@ int main() {
 
     int total_errors = 0;
 
-    // total_errors += test_matmul_1d();
+    total_errors += test_matmul_1d();
     total_errors += test_matmul_2d();
-    // total_errors += test_matmul_3d();
-    // total_errors += test_matmul_4d();
+    total_errors += test_matmul_3d();
+    total_errors += test_matmul_4d();
 
     printf("\n=== matmul summary: %s (%d errors) ===\n",
            total_errors == 0 ? "ALL PASS" : "FAIL", total_errors);
