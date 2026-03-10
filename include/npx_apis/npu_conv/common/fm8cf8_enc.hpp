@@ -945,7 +945,50 @@ static void NINO(fm8cf8_3x3dws1)(const tensor_t<coef_t,6,xbuffer_t>&     icf,   
 }
 
 
-// DINO(1x1), 8b feature-map, 8b coefficient, non-sparse
+// Fast path for DINO(fm8cf8ns_1x1): uncompressed 8b, no zero-point, inn=1, onn=1.
+// Computes the output byte address directly from channel indices, bypassing
+// intermediate reshaping, availability-bit computation, and list interleaving.
+static void DINO(fm8cf8ns_1x1_fast)(
+    const tensor_t<coef_t,6,xbuffer_t>& icf,
+    xbuffer_t<ixpix_t>&                 obuf,
+    size_t&                              olen)
+{
+  const int NI     = icf.get_dim(0);
+  const int NO     = icf.get_dim(4);
+  const int NI_pad = ROUND_UP(NI, 2 * ISIZE);   // multiple of 32
+  const int NO_pad = ROUND_UP(NO, ISIZE);        // multiple of 16
+  const int ni_blks = NI_pad / (2 * ISIZE);
+  const int entries_per_queue = (NO_pad / ISIZE) * ni_blks * 4;
+  const int total_ixpix = entries_per_queue * NUM_COEF_QUEUE;
+
+  olen = total_ixpix;
+  coef_t* out = reinterpret_cast<coef_t*>(obuf.get_base());
+  memset(out, 0, total_ixpix * ISIZE);   // zero-init handles padding
+
+  const coef_t* in = icf.get_base();
+
+  // cin bit layout: [ni_blk:5+][i2:4][i8:3-1][iodd:0]
+  // cout bit layout: [no_blk:4+][queue:3-1][o_half:0]
+  for (int co = 0; co < NO; co++) {
+    const int no_blk = co >> 4;
+    const int queue  = (co >> 1) & 7;
+    const int o_half = co & 1;
+
+    for (int ci = 0; ci < NI; ci++) {
+      const int ni_blk = ci >> 5;
+      const int i2     = (ci >> 4) & 1;
+      const int i8     = (ci >> 1) & 7;
+      const int iodd   = ci & 1;
+
+      const int entry    = no_blk * (ni_blks * 4) + ni_blk * 4 + iodd * 2 + i2;
+      const int byte_pos = i8 + o_half * 8;
+      const int out_idx  = (queue + entry * NUM_COEF_QUEUE) * ISIZE + byte_pos;
+
+      out[out_idx] = in[co * NI + ci];
+    }
+  }
+}
+
 static void DINO(fm8cf8ns_1x1)(const tensor_t<coef_t,6,xbuffer_t>&     icf,       // input coefficients [Grp][Cout/Grp][Fd][Fh][Fw][Cin/Grp], 8b only
                                const tensor_t<coef_t,1,xbuffer_t>&     izp,       // input zero-points [Cout]
                                xbuffer_t<coef_t>&                      tbuf,      // temporary xbuf
@@ -959,6 +1002,11 @@ static void DINO(fm8cf8ns_1x1)(const tensor_t<coef_t,6,xbuffer_t>&     icf,     
                                xbuffer_t<ixpix_t>&                     obuf,      // output encoded coefficient tensor
                                size_t&                                 olen       // size of used coefficient buffer in ixpix_t
                                ) {
+  // Fast path: uncompressed, 8b, no zero-point, inn=1, onn=1
+  if (inn == 1 && onn == 1 && coef_mode == coef_mode_uncompressed && !cf_4b && !cf_zp) {
+    DINO(fm8cf8ns_1x1_fast)(icf, obuf, olen);
+    return;
+  }
   // std::cout<<__FILE__<<" "<<__LINE__<<std::endl;
   // get shape size
   shape<6> shp0;
