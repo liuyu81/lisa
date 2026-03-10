@@ -1,63 +1,58 @@
-# 32 64 128
-# inputs:
-#   - at: vm
-#     addr_offset: 0x0
-#     size: 0x800 # 32 x 64
-#     file: left_mat.bin
-#   - at: vm
-#     addr_offset: 0x800
-#     size: 0x2000 # 64 x 128
-#     file: encoded_right_mat.bin
-# outputs:
-#   - at: am
-#     addr_offset: 0x0
-#     size: 0x4000 # 32 x 128 x 4 = 16384
-#     file: output_am.bin
-#   - at: xm
-#     addr_offset: 0x0
-#     size: 0x4000 # 32 x 128 x 4 = 16384
-#     file: output_xm.bin
-
-# 32 64 128
-# inputs:
-#   - at: xm
-#     addr_offset: 0x0
-#     size: 0x2000 # 64 x 128
-#     file: right_mat.bin
-# outputs:
-#   - at: xm
-#     addr_offset: 0x2000
-#     size: 0x2000 # 64 x 128
-#     file: encoded_right_mat.bin
-
-# 48 32 64
-# inputs:
-#   - at: xm
-#     addr_offset: 0x0
-#     size: 0x800 # 32 x 64
-#     file: right_mat.bin
-# outputs:
-#   - at: xm
-#     addr_offset: 0x800
-#     size: 0x800 # 32 x 64
-#     file: encoded_right_mat.bin
-
-# 48 32 64
 inputs:
-  - at: vm
-    addr_offset: 0x0
-    size: 0x600 # 48 x 32
-    file: left_mat.bin
-  - at: vm
-    addr_offset: 0x600
-    size: 0x800 # 32 x 64
-    file: encoded_right_mat.bin
-outputs:
-  - at: am
-    addr_offset: 0x0
-    size: 0x3000 # 48 x 64 x 4 = 12288
-    file: output_am.bin
   - at: xm
     addr_offset: 0x0
-    size: 0x3000 # 48 x 64 x 4 = 12288
+    size: 0xbf40
+    file: ref/viImg.bin
+  - at: xm
+    addr_offset: 0xbf40
+    size: 0x3c00
+    file: ref/cAcc.bin
+  - at: xm
+    addr_offset: 0xfb40
+    size: 0x4800
+    file: ref/vCBA.bin
+  - at: xm
+    addr_offset: 0x14340
+    size: 0xc0
+    file: ref/bpar/bias.bin
+  - at: xm
+    addr_offset: 0x14400
+    size: 0xc0
+    file: ref/bpar/prescale.bin
+  - at: xm
+    addr_offset: 0x144c0
+    size: 0x60
+    file: ref/bpar/fractp.bin
+  - at: xm
+    addr_offset: 0x14520
+    size: 0x60
+    file: ref/bpar/fractn.bin
+  - at: xm
+    addr_offset: 0x14580
+    size: 0x30
+    file: ref/bpar/shamtp.bin
+  - at: xm
+    addr_offset: 0x145b0
+    size: 0x30
+    file: ref/bpar/shamtn.bin
+  - at: xm
+    addr_offset: 0x145e0
+    size: 0x30
+    file: ref/bpar/offset.bin
+  - at: xm
+    addr_offset: 0x14610
+    size: 0x10e00
+    file: ref/voImg.bin
+  - at: xm
+    addr_offset: 0x25410
+    size: 0x5100
+    file: rtl/vCBA.bin
+  - at: xm
+    addr_offset: 0x2a510
+    size: 0x10e00
+    file: rtl/cAcc.ok.bin
+outputs:
+  - at: vm
+    addr_offset: 0x60000
+    size: 0xa00
     file: output_xm.bin

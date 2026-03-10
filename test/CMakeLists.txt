@@ -16,7 +16,6 @@ endmacro()
 
 add_subdirectory(hello_world)
 add_subdirectory(idma)
-add_subdirectory(gemm)
 add_subdirectory(weights_encoder)
 add_subdirectory(add)
 add_subdirectory(lut)

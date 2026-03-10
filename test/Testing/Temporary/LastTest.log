@@ -1,0 +1,125 @@
+Start testing: Mar 09 02:35 UTC
+----------------------------------------------------------
+5/9 Testing: matmul2d-prepare
+5/9 Test: matmul2d-prepare
+Command: "/usr/bin/python3" "/home/xupr/lisa/test/matmul2d/data_gen.py" "0"
+Directory: /home/xupr/lisa/test/work/matmul2d
+"matmul2d-prepare" start time: Mar 09 02:35 UTC
+Output:
+----------------------------------------------------------
+========================================
+MODE 0: 生成矩阵数据 (M=48, K=32, N=64)
+========================================
+Left:
+Shape:  (48, 32), Type: int8
+[[ 1  2  3 ... 30 31 32]
+ [ 2  3  4 ... 31 32 33]
+ [ 3  4  5 ... 32 33 34]
+ ...
+ [46 47 48 ... 75 76 77]
+ [47 48 49 ... 76 77 78]
+ [48 49 50 ... 77 78 79]]
+Right:
+Shape: (32, 64), Type: int8
+[[ 1  0  0 ...  0  0 -1]
+ [ 0  1  0 ...  0 -1  0]
+ [ 0  0  1 ... -1  0  0]
+ ...
+ [ 0  0  0 ...  0  0  0]
+ [ 0  0  0 ...  0  0  0]
+ [ 0  0  0 ...  0  0  0]]
+Golden:
+Shape: (48, 64), Type: int32
+[[  1   2   3 ...  -3  -2  -1]
+ [  2   3   4 ...  -4  -3  -2]
+ [  3   4   5 ...  -5  -4  -3]
+ ...
+ [ 46  47  48 ... -48 -47 -46]
+ [ 47  48  49 ... -49 -48 -47]
+ [ 48  49  50 ... -50 -49 -48]]
+[保存] left_mat.bin OK
+[保存] right_mat.bin OK
+[保存] golden.bin OK
+<end of output>
+Test time =   0.04 sec
+----------------------------------------------------------
+Test Passed.
+"matmul2d-prepare" end time: Mar 09 02:35 UTC
+"matmul2d-prepare" time elapsed: 00:00:00
+----------------------------------------------------------
+
+6/9 Testing: matmul2d
+6/9 Test: matmul2d
+Command: "/opt/riscv/bin/riscv64-huimt-elf-gdb" "-batch" "-x" "/home/xupr/lisa/scripts/run.py" "/home/xupr/lisa/test/bin/matmul2d.elf"
+Directory: /home/xupr/lisa/test/work/matmul2d
+"matmul2d" start time: Mar 09 02:35 UTC
+Output:
+----------------------------------------------------------
+0x00031ecc in d_print_comp ()
+[*] Loading ELF to target...
+Loading section .text.init, size 0x128 lma 0x0
+Loading section .text, size 0x54d00 lma 0x140
+Loading section .rodata, size 0xfc68 lma 0x54e40
+Loading section .data, size 0x7d8 lma 0x64aa8
+Start address 0x00000000, load size 414312
+Transfer rate: 151 KB/sec, 14796 bytes/write.
+[*] Writing left_mat.bin to 0xf0200000 (1536 bytes)
+[*] Writing right_mat.bin to 0xf0200600 (2048 bytes)
+Breakpoint 1 at 0x35d72
+[*] Running until exit...
+
+Breakpoint 1, 0x00035d72 in exit ()
+enable PLIC
+matmul2d done: conv(vm->am) + gtoa(am->vm)
+[*] Write finished. Dumping memory...
+[*] Dumping 0xf0100000--0xf0103000 to output_am.bin
+[*] Dumping 0xf0200e00--0xf0201a00 to output_xm.bin
+----------------------------------------------------
+----------------------------------------------------
+A debugging session is active.
+
+	Inferior 1 [Remote target] will be detached.
+
+Quit anyway? (y or n) [answered Y; input not from terminal]
+[Inferior 1 (Remote target) detached]
+<end of output>
+Test time =  20.34 sec
+----------------------------------------------------------
+Test Passed.
+"matmul2d" end time: Mar 09 02:36 UTC
+"matmul2d" time elapsed: 00:00:20
+----------------------------------------------------------
+
+7/9 Testing: matmul2d-post
+7/9 Test: matmul2d-post
+Command: "/usr/bin/bash" "-c" "hexdump -C golden.bin > golden.bin.hex.txt && hexdump -C output_xm.bin > output_xm.bin.hex.txt && /usr/bin/python3 /home/xupr/lisa/test/matmul2d/data_gen.py 1"
+Directory: /home/xupr/lisa/test/work/matmul2d
+"matmul2d-post" start time: Mar 09 02:36 UTC
+Output:
+----------------------------------------------------------
+========================================
+MODE 1: 验证 (Golden vs Output)
+========================================
+Golden File Size: 3072 bytes
+Output File Size: 3072 bytes
+❌ 失败：内容不一致
+  不一致字节数: 3072
+  第一个不一致 Offset: 0 (0x0)
+  Golden: 0x01
+  Output: 0x00
+  对应 int32 数值 (参考): Golden=67305985, Output=0
+Traceback (most recent call last):
+  File "/home/xupr/lisa/test/matmul2d/data_gen.py", line 263, in <module>
+    verify_mode()
+  File "/home/xupr/lisa/test/matmul2d/data_gen.py", line 153, in verify_mode
+    assert False
+AssertionError
+<end of output>
+Test time =   0.19 sec
+----------------------------------------------------------
+Test Failed.
+"matmul2d-post" end time: Mar 09 02:36 UTC
+"matmul2d-post" time elapsed: 00:00:00
+----------------------------------------------------------
+
+End testing: Mar 09 02:36 UTC

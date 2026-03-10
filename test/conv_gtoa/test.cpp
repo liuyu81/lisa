@@ -89,6 +89,7 @@ int8_t *cba_offset = (int8_t *)(0x145e0 + xm_base);
 ixpix_t *voImg = (ixpix_t *)(0x14610 + xm_base);
 ixpix_t *coef_tran = (ixpix_t *)(0x25410 + xm_base);
 ixpix_t *acc = (ixpix_t *)(0x2a510 + xm_base);
+ixpix_t *offline_vm_out = (ixpix_t *)(0x60000 + vm_base);
 
 class test_program{
 public:
@@ -141,7 +142,7 @@ public:
         {2,1,1}/*FSHP*/,
         {1,1,1}/*SSHP*/,
         {1,1,1}/*DSHP*/,
-        {16,4,191}/*PLIM*/,
+        {15,4,191}/*PLIM*/,
         false/*UA*/,
         false/*KA*/,
         false/*FMDBL*/,
@@ -409,6 +410,7 @@ public:
         do{
             ixpix_t real = otn.read(); 
             ixpix_t ref  = voImg[k++];
+            offline_vm_out[k - 1] = real;
             for(int x = 0; x < 16; x++){
                 if(k < 10)
                     printf("k = %d x = %d ref = %x npu = %x\n", k, x, (char)ref[x], (char)real[x]);

@@ -1,0 +1,22 @@
+#IncludeRegexLine: ^[ 	]*[#%][ 	]*(include|import)[ 	]*[<"]([^">]+)([">])
+
+#IncludeRegexScan: ^.*$
+
+#IncludeRegexComplain: ^$
+
+#IncludeRegexTransform: 
+
+/home/xupr/lisa/runtime/arch/riscv/boot/start.S
+asm/asm.h
+/home/xupr/lisa/runtime/arch/riscv/boot/asm/asm.h
+
+/home/xupr/lisa/runtime/arch/riscv/include/asm/asm.h
+encoding.h
+/home/xupr/lisa/runtime/arch/riscv/include/asm/encoding.h
+asm-generic/asm.h
+/home/xupr/lisa/runtime/arch/riscv/include/asm/asm-generic/asm.h
+
+/home/xupr/lisa/runtime/arch/riscv/include/encoding.h
+
+/home/xupr/lisa/runtime/asm-generic/asm.h
+

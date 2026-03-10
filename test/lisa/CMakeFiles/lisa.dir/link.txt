@@ -1,0 +1,2 @@
+/opt/riscv/bin/riscv64-huimt-elf-ar qc ../lib/liblisa.a CMakeFiles/lisa.dir/npx_apis/dma/npx_idma.cc.o CMakeFiles/lisa.dir/npx_apis/npu_conv/common/npu_conv_hlapi.cc.o CMakeFiles/lisa.dir/npx_apis/npu_act/common/npu_act_lib.cpp.o CMakeFiles/lisa.dir/npx_apis/npu_act/common/npu_act_lut_coefs.cpp.o CMakeFiles/lisa.dir/npx_apis/tensor_api/tensor_hw_config.cpp.o
+/opt/riscv/bin/riscv64-huimt-elf-ranlib ../lib/liblisa.a
