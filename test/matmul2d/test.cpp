@@ -9,7 +9,7 @@ using namespace tensor::v200;
 //   left_mat.bin  at vm_base + 0x000  (M x K, int8, row-major)
 //   right_mat.bin at vm_base + 0x600  (K x N, int8, row-major)
 //
-// Output is written to XM; cfg.yaml dumps it to output_xm.bin.
+// Output is written to VM; cfg.yaml dumps it to output_vm.bin.
 // Verification is done externally by:  data_gen.py 1
 //
 // NOTE: Do NOT call vm_am_mem_init() here — it clears the preloaded data.
@@ -29,8 +29,9 @@ int main() {
     tensor_t<pix_t,  2, buffer_t> t_in(in_buf,  {M, K});
     tensor_t<coef_t, 2, buffer_t> t_w(w_buf,    {K, N});
 
-    // Output to XM; cfg.yaml will dump this region to output_xm.bin
-    acc_t* out_ptr = (acc_t*)(xm_base + 0x100000);
+    // Output to VM; cfg.yaml will dump this region to output_vm.bin
+    // inputs occupy vm_base+0x000..0xDFF, so 0x1000 is safely non-overlapping
+    acc_t* out_ptr = (acc_t*)(vm_base + 0x1000);
     buffer_t<acc_t> out_buf(out_ptr, M * N);
     tensor_t<acc_t, 2, buffer_t> t_out(out_buf, {M, N});
 

@@ -11,7 +11,7 @@ DTYPE_OUTPUT = np.int32
 FILE_LEFT_MAT   = "left_mat.bin"   # Shape: (M, K)
 FILE_RIGHT_MAT  = "right_mat.bin"  # Shape: (K, N)
 FILE_GOLDEN     = "golden.bin"     # Shape: (M, N)
-FILE_OUTPUT     = "output_xm.bin"  # 待验证的输出文件
+FILE_OUTPUT     = "output_vm.bin"  # 待验证的输出文件
 # ===========================================
 
 def save_tensor(tensor, filepath, f_order=True):
@@ -47,38 +47,14 @@ def generate_mode2():
     N = 64
 
     print("=" * 40)
-    print(f"MODE 0: 生成矩阵数据 (M={M}, K={K}, N={N})")
+    print(f"MODE 0: 生成随机矩阵数据 (M={M}, K={K}, N={N})")
     print("=" * 40)
 
-    # 1. 生成数据
-    '''
-    左矩阵: 
-    [1, 2, 3, ... , 32]
-    [2, 3, 4, ... , 33]
-    ...
-    [48, 49, 50, ..., 79]
-    
-    右矩阵:
-    [1                            -1]
-    [  1                        -1  ]
-    
-    ...
-    
-    [              1 -1             ]
-
-    结果矩阵:
-    [1 2 3 ... 32 -32 -31 ... -1]
-    [2 3 4 ... 33 -33 -32 ... -2]
-    ...
-    [48 ...    79 -79 ...    -48]
-    '''
-    base_row = np.arange(1, 33) # 1. 生成基础行 (1 到 32) 
-    offsets = np.arange(48).reshape(-1, 1) # 生成行偏移量 (0 到 47)，并转置为列向量 (48, 1)
-    left_mat = (base_row + offsets).astype(DTYPE_INPUT)
-
-    right_mat = np.eye(32, dtype=np.int8)
-    right_mat = np.fliplr(right_mat) * -1
-    right_mat = np.hstack((np.eye(32, dtype=np.int8), right_mat))
+    # 1. 生成随机数据（每次运行结果不同）
+    # int8 范围 [-128, 127]，用较小范围 [-16, 16) 避免 int32 累加溢出
+    rng = np.random.default_rng()
+    left_mat  = rng.integers(-16, 16, size=(M, K), dtype=DTYPE_INPUT)
+    right_mat = rng.integers(-16, 16, size=(K, N), dtype=DTYPE_INPUT)
     
     print('Left:')
     print(f"Shape:  {left_mat.shape}, Type: {left_mat.dtype}")
@@ -204,7 +180,7 @@ def parse_output_mode():
     # 需与 generate_mode2 中的 M, N 保持一致
     M = 48
     N = 64
-    TXT_FILE = "output_xm.txt"
+    TXT_FILE = "output_vm.txt"
 
     print(f"配置维度: M={M}, N={N}")
     print(f"读取文件: {FILE_OUTPUT}")
