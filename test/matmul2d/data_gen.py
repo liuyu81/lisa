@@ -94,14 +94,15 @@ def generate_mode2():
     print(golden_mat)
 
     # 3. 保存文件
-    save_tensor(left_mat, FILE_LEFT_MAT, True)
-    print(f"[保存] {FILE_LEFT_MAT} OK")
+    # 硬件读取 row-major (C order)，全部以 C order 保存
+    save_tensor(left_mat,   FILE_LEFT_MAT,  False)
+    print(f"[保存] {FILE_LEFT_MAT} OK (C order)")
 
-    save_tensor(right_mat, FILE_RIGHT_MAT, True)
-    print(f"[保存] {FILE_RIGHT_MAT} OK")
+    save_tensor(right_mat,  FILE_RIGHT_MAT, False)
+    print(f"[保存] {FILE_RIGHT_MAT} OK (C order)")
 
-    save_tensor(golden_mat, FILE_GOLDEN, False)
-    print(f"[保存] {FILE_GOLDEN} OK")
+    save_tensor(golden_mat, FILE_GOLDEN,    False)
+    print(f"[保存] {FILE_GOLDEN} OK (C order)")
 
 
 def verify_mode():
@@ -221,7 +222,7 @@ def parse_output_mode():
         # 2. Reshape 还原矩阵
         # 关键点：生成数据时使用了 .tobytes('F') (列优先/Fortran Order)
         # 所以读取后 reshape 也必须指定 order='F' 才能还原正确的矩阵形状
-        mat = raw_data.reshape((M, N), order='F')
+        mat = raw_data.reshape((M, N), order='C')
 
         # 3. 写入 TXT
         print(f"正在写入 {TXT_FILE} ...")
