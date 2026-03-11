@@ -85,17 +85,20 @@ static void matmul_core(const tensor_t<pix_t, 2, B>& input,
     tensor_t<coef_t, 7, xbuffer_t> citns(cibuf, {1, K, 1, 1, 1, N, 1});
 
     // Fill 7D tensor from raw weights.
-    // Assume caller already provides weights in conv-expected flattened order
-    // (cout-major with cin contiguous), so no extra transpose is performed.
+    // citns uses Fortran-order (Cin varies fastest), so element at logical
+    // (Cin=k, Cout=n) lives at flat index k + n*K. The caller provides weights
+    // in C-order row-major [K][N]: weight[k][n] at flat index k*N + n.
+    // We must transpose while copying so that citns(Cin=k, Cout=n) = W[k][n].
     {
         volatile int8_t* wsrc = (volatile int8_t*)weights.ptr;
-        for (aoffset_t i = 0; i < (aoffset_t)raw_coef_elems; i++) {
-            int8_t val = wsrc[i];
-            raw_cf_ptr[i] = (coef_t)val;
+        for (aoffset_t k = 0; k < K; k++) {
+            for (aoffset_t n = 0; n < N; n++) {
+                raw_cf_ptr[k + (aoffset_t)n * K] = (coef_t)(int8_t)wsrc[k * N + n];
+            }
         }
         asm volatile("fence r, r" ::: "memory");
     }
-    printf("[matmul_core] weight copy done (no transpose)\n");
+    printf("[matmul_core] weight copy done (with transpose)\n");
 
     // Allocate temporary buffer for coef_enc
     coef_t* tbuf_ptr;
