@@ -1,0 +1,15 @@
+# CI=16, L=32, CO=16, K=3, pad=1, stride=1, L_out=32
+inputs:
+  - at: vm
+    addr_offset: 0x0
+    size: 0x200   # CI*L = 16*32 = 512 bytes (int8)
+    file: input.bin
+  - at: vm
+    addr_offset: 0x200
+    size: 0x300   # CO*CI*K = 16*16*3 = 768 bytes (int8)
+    file: weights.bin
+outputs:
+  - at: vm
+    addr_offset: 0x1000
+    size: 0x800   # CO*L_out*4 = 16*32*4 = 2048 bytes (int32)
+    file: output_vm.bin
