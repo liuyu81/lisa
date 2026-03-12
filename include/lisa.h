@@ -2,6 +2,7 @@
 
 #include "dma/dma.h"
 #include "matmul/matmul.h"
+#include "conv1d/conv1d.h"
 #include "conv2d/conv2d.h"
 #include "gtoa/gtoa_binary_op.h"
 #include "gtoa_lut/gtoa_lut.h"
