@@ -103,7 +103,7 @@ int serialize(const NpuRpcData *msg, uint8_t *out_buf) {
 int deserialize(const uint8_t *bin_data, NpuRpcData *msg) {
     // Step1: Validate input parameters
     if (bin_data == NULL || msg == NULL) {
-        printf("deserialize: Invalid input parameters\n");
+        //printf("deserialize: Invalid input parameters\n");
         return -1;
     }
 
@@ -114,7 +114,7 @@ int deserialize(const uint8_t *bin_data, NpuRpcData *msg) {
     // Step2: Parse Field1: Function name length (1B)
     uint8_t func_len = bin_data[ptr++];
     if (func_len == 0) {
-        printf("deserialize: Invalid function name length: %u\n", func_len);
+        //printf("deserialize: Invalid function name length: %u\n", func_len);
         return -1;
     }
 
