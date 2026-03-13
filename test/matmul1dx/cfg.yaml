@@ -1,0 +1,15 @@
+# M=64, K=32
+inputs:
+  - at: vm
+    addr_offset: 0x0
+    size: 0x20   # 32 x 1 (input vector, int8)
+    file: vec.bin
+  - at: vm
+    addr_offset: 0x20
+    size: 0x800  # 32 x 64 (right_mat = left_mat^T, int8)
+    file: right_mat.bin
+outputs:
+  - at: vm
+    addr_offset: 0x1000
+    size: 0x100  # 64 x 4 = 256 bytes (output vector, int32)
+    file: output_vm.bin
