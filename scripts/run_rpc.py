@@ -122,7 +122,7 @@ def breakpoint_handler(bp_location):
 
     try:
         if not client_conn:
-            print("[RPC] 无客户端连接，直接恢复运行")
+            #print("[RPC] 无客户端连接，直接恢复运行")
             return
 
         if bp_location == "rpc_data_load":
@@ -175,7 +175,7 @@ def main():
         time.sleep(1)  # 等待RPC服务端启动
 
         # 连接远程并初始化
-        gdb.execute("target remote yxsh.com:3333")
+        gdb.execute("target remote localhost:3333")
         gdb.execute("set pagination off")
 
         # 清空标准输出
@@ -188,11 +188,13 @@ def main():
         # 5. 设置exit断点并绑定回调
         print("[*] Setting breakpoint at rpc_data_load with RPC callback...")
         bp1 = gdb.Breakpoint("rpc_data_load")
+        bp1.silent = True
         if not bp1.is_valid():
             print("[!] Failed to set breakpoint at rpc_data_load")
             return
 
         bp2 = gdb.Breakpoint("rpc_tx_complete")
+        bp2.silent = True
         if not bp2.is_valid():
             print("[!] Failed to set breakpoint at rpc_tx_complete")
             return

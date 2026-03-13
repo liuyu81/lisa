@@ -54,7 +54,7 @@ void rpc_data_load(void) {
   NpuRpcData recv_msg;
 
   if (deserialize((uint8_t *)CONFIG_LLAMA_RX_ADDRESS, &recv_msg) != 0) {
-      printf("Deserialization failed for client\n");
+      //printf("Deserialization failed for client\n");
       return;
   }
 
