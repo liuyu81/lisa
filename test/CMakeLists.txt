@@ -35,3 +35,5 @@ add_subdirectory(matmul2d)
 add_subdirectory(conv1d)
 add_subdirectory(hadamard_product)
 add_subdirectory(fake_gtoa)
+add_subdirectory(lstm)
+

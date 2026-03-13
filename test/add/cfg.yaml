@@ -2,13 +2,37 @@ inputs:
   - at: vm
     addr_offset: 0x0
     size: 0x200
-    file: in0.bin
+    file: in0_pix.bin
   - at: vm
     addr_offset: 0x200
     size: 0x200
-    file: in1.bin
+    file: in1_pix.bin
+  - at: vm
+    addr_offset: 0x600
+    size: 0x200
+    file: in0_acc.bin
+  - at: vm
+    addr_offset: 0x800
+    size: 0x200
+    file: in1_acc.bin
+  - at: vm
+    addr_offset: 0xC00
+    size: 0x200
+    file: in0_fp16.bin
+  - at: vm
+    addr_offset: 0xE00
+    size: 0x200
+    file: in1_fp16.bin
 outputs:
   - at: vm
     addr_offset: 0x400
     size: 0x200
-    file: out.bin
+    file: out_pix.bin
+  - at: vm
+    addr_offset: 0xA00
+    size: 0x200
+    file: out_acc.bin
+  - at: vm
+    addr_offset: 0x1000
+    size: 0x200
+    file: out_fp16.bin
