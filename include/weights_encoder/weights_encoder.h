@@ -33,7 +33,7 @@ void encode_weights(coef_t * src_weights, coef_t * dst_weights, const aoffset_t 
     assert(shps.ishape[1] == 1);
 
     xbuffer_t<coef_t> buf;
-    align_malloc(buf, shps.cshape);
+    align_malloc(buf, shps.cshape * sizeof(ixpix_t));
     conv_params_impl_coef<xbuffer_t> impl_cf_xb = conv_params_impl_coef<xbuffer_t>(buf, shps);
 
     // coefficient
@@ -52,6 +52,7 @@ void encode_weights(coef_t * src_weights, coef_t * dst_weights, const aoffset_t 
     // NOTE: estimated temporary buffer size
     // xmalloc->alloc(tbuf, citns.get_size() << 4);
     align_malloc(tbuf, citns.get_size() << 4);
+    coef_t *tbuf_base = tbuf.get_base(); // save before coef_enc modifies tbuf
 
     // coef encode
     pars.coef_enc(citns, impl_cf_xb, tbuf);
@@ -63,6 +64,7 @@ void encode_weights(coef_t * src_weights, coef_t * dst_weights, const aoffset_t 
     }
 
     // free
+    align_free(buf);
     align_free(cibuf);
-    align_free(tbuf);
+    std::free(tbuf_base);
 }
