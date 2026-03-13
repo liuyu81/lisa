@@ -9,4 +9,5 @@
 #include "gtoa_gelu/gtoa_gelu.h"
 #include "gtoa_sigmoid/gtoa_sigmoid.h"
 #include "gtoa_look_table/gtoa_look_table.h"
+#include "max_pool_1d/gtoa_maxpool_1d.h"
 // #include "utils/run_hlapi.hpp"
