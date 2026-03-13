@@ -11,6 +11,7 @@
 
 struct NpuFuncEntry npu_entry[] = {
   {"npu_add_f32", npu_add_f32},
+  {"npu_glu_swiglu_f32", npu_glu_swiglu_f32},
 };
 
 void rpc_tx_complete(void) {
