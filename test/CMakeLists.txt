@@ -32,3 +32,5 @@ add_subdirectory(matmul)
 add_subdirectory(matmul1d)
 add_subdirectory(matmul2d)
 add_subdirectory(conv1d)
+add_subdirectory(hadamard_product)
+

@@ -154,5 +154,14 @@ int add(tensor_t<ixpix_t, 5, buffer_t> tens_in1,
                                 1 << 16);
   return ret;
 }
+
+template <typename T>
+int mul(tensor_t<ixpix_t, 5, buffer_t> tens_in1,
+        tensor_t<ixpix_t, 5, buffer_t> tens_in2,
+        tensor_t<ixpix_t, 5, buffer_t> tens_out) {
+  int ret = tensor_binary_op<T>(tens_in1, tens_in2, tens_out, op_mpy, true, 0,
+                                1 << 16);
+  return ret;
+}
 } // namespace lisa
 #endif
