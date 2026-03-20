@@ -25,7 +25,7 @@ template<template<typename> class B>
 void fused_matmul_prelu(const tensor_t<pix_t, 2, B>& input,
                        const tensor_t<coef_t, 2, B>& weights,
                        tensor_t<pix_t, 2, B>& output,
-                       const prelu_quant_params& params)
+                       const matmul_quant_params& user_params)
 {
     aoffset_t M = input.dims[0];
     aoffset_t K = input.dims[1];
@@ -145,6 +145,16 @@ void fused_matmul_prelu(const tensor_t<pix_t, 2, B>& input,
     impl_spec_container_t<xbuffer_t> l1buf_i_xb(pnmalloc, ashps.oshape);
     apars.init_l1(l1buf_i_xb);
 
+    // -- Compute hardware params from user quantization params --
+    int32_t hw_bias[N];
+    int16_t hw_posscale[N], hw_negscale[N];
+    uint8_t hw_posshift[N], hw_negshift[N];
+    int8_t  hw_asymm[N];
+    prelu_quant_params hw = {
+        hw_bias, hw_posscale, hw_negscale, hw_posshift, hw_negshift, hw_asymm
+    };
+    compute_hw_params(user_params, (const int8_t*)weights.ptr, K, N, hw);
+
     // -- Encode PReLU per-channel params --
     xbuffer_t<int32_t> bbuf;   pnmalloc.alloc(bbuf, N);
     xbuffer_t<int16_t> psbuf;  pnmalloc.alloc(psbuf, N);
@@ -161,12 +171,12 @@ void fused_matmul_prelu(const tensor_t<pix_t, 2, B>& input,
     tensor_t<int8_t, 1,xbuffer_t> asymm(asbuf, {N});
 
     for (aoffset_t i = 0; i < N; i++) {
-        bias.write({i},     params.bias[i]);
-        posscale.write({i}, params.posscale[i]);
-        negscale.write({i}, params.negscale[i]);
-        posshift.write({i}, params.posshift[i]);
-        negshift.write({i}, params.negshift[i]);
-        asymm.write({i},    params.asymm[i]);
+        bias.write({i},     hw.bias[i]);
+        posscale.write({i}, hw.posscale[i]);
+        negscale.write({i}, hw.negscale[i]);
+        posshift.write({i}, hw.posshift[i]);
+        negshift.write({i}, hw.negshift[i]);
+        asymm.write({i},    hw.asymm[i]);
     }
 
     gtoa_params_impl_pchan<xbuffer_t> pchan_xb(pnmalloc, ashps);

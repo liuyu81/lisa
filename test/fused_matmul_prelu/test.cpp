@@ -1,4 +1,5 @@
 #include "lisa.h"
+#include <cmath>
 
 using namespace tensor::v200;
 
@@ -33,78 +34,187 @@ static int verify(const char* label, const pix_t* actual, const pix_t* expected,
 }
 
 // ===========================================================================
-// Test: [M=2, K=16, N=16] with identity weights
-//
-//   posscale = 1.0,  negscale = -0.25
-//   row0 (positive input):  out = accum * 1.0
-//   row1 (negative input):  out = accum * (-0.25)
+// Reference float matmul + activation + quantize
 // ===========================================================================
-static int test_fused_2d() {
-    printf("--- test_fused_2d ---\n");
+static void ref_matmul_act(
+    const pix_t* input, const coef_t* weights,
+    pix_t* output, int M, int K, int N,
+    const matmul_quant_params& p)
+{
+    for (int m = 0; m < M; m++) {
+        for (int n = 0; n < N; n++) {
+            // Dequant matmul
+            float acc = 0.0f;
+            for (int k = 0; k < K; k++) {
+                float x = ((int8_t)input[m * K + k] - p.input_zero_point) * p.input_scale;
+                float w = (int8_t)weights[k * N + n] * p.weight_scale[n];
+                acc += x * w;
+            }
+            // Activation
+            if (p.activation == ACT_RELU && acc < 0.0f)
+                acc = 0.0f;
+            else if (p.activation == ACT_PRELU && acc < 0.0f)
+                acc *= p.prelu_alpha[n];
+            // Requant
+            float y = rintf(acc / p.output_scale) + p.output_zero_point;
+            if (y < -128.0f) y = -128.0f;
+            if (y > 127.0f) y = 127.0f;
+            output[m * N + n] = (pix_t)(int8_t)(int)y;
+        }
+    }
+}
+
+// ===========================================================================
+// Test: PReLU with M=2, K=32, N=32
+// ===========================================================================
+static int test_prelu() {
+    printf("--- test_prelu ---\n");
 
     constexpr aoffset_t M = 2, K = 32, N = 32;
 
-    // Input: row0 = {1,2,...,32} (positive), row1 = {-1,-2,...,-32} (negative)
-    // Weights: identity 32x32
-    // Accum = input (pass-through)
+    // Input: row0 = {1,...,32}, row1 = {-1,...,-32}
     pix_t input_data[M * K];
-    for (int i = 0; i < K; i++)
-        input_data[i] = (pix_t)(i + 1);
-    for (int i = 0; i < K; i++)
-        input_data[K + i] = (pix_t)(-(i + 1));
+    for (int i = 0; i < K; i++) input_data[i] = (pix_t)(i + 1);
+    for (int i = 0; i < K; i++) input_data[K + i] = (pix_t)(-(i + 1));
 
-    // Weights: identity 32x32
+    // Weights: identity
     coef_t weight_data[K * N] = {};
     for (int i = 0; i < K; i++) weight_data[i * N + i] = 1;
 
-    // PReLU params: posscale=1.0, negscale=-0.25
-    // scl_fix2flt(fract, shamt) = fract * 2^(shamt - 47)
-    int32_t bias_data[N]     = {};
-    int16_t posscl_data[N], negscl_data[N];
-    uint8_t possh_data[N],  negsh_data[N];
-    int8_t  asymm_data[N]   = {};
-    for (int i = 0; i < N; i++) {
-        posscl_data[i] = 1;    possh_data[i] = 47;  // scl_fix2flt(1, 47) = 1.0
-        negscl_data[i] = -1;   negsh_data[i] = 45;  // scl_fix2flt(-1, 45) = -0.25
-    }
-    prelu_quant_params prelu = {
-        bias_data, posscl_data, negscl_data, possh_data, negsh_data, asymm_data
+    // Quantization: x_scale=1.0, x_zp=0, w_scale=1.0, y_scale=1.0, y_zp=0
+    // PReLU alpha=0.25 for all channels
+    float w_scale[N], alpha[N];
+    for (int i = 0; i < N; i++) { w_scale[i] = 1.0f; alpha[i] = 0.25f; }
+
+    matmul_quant_params qp = {
+        .input_scale = 1.0f,
+        .input_zero_point = 0,
+        .weight_scale = w_scale,
+        .output_scale = 1.0f,
+        .output_zero_point = 0,
+        .activation = ACT_PRELU,
+        .prelu_alpha = alpha,
     };
 
     // Write to VM
-    pix_t*  vm_input   = (pix_t*)(vm_base);
-    coef_t* vm_weights = (coef_t*)(vm_base + 0x1000);
-    pix_t*  vm_output  = (pix_t*)(vm_base + 0x4000);
-    volatile_write(vm_input,   input_data,  sizeof(input_data));
-    volatile_write(vm_weights, weight_data, sizeof(weight_data));
+    pix_t*  vm_in  = (pix_t*)(vm_base);
+    coef_t* vm_w   = (coef_t*)(vm_base + 0x1000);
+    pix_t*  vm_out = (pix_t*)(vm_base + 0x4000);
+    volatile_write(vm_in, input_data,  sizeof(input_data));
+    volatile_write(vm_w,  weight_data, sizeof(weight_data));
 
-    // Build tensors
-    buffer_t<pix_t> in_buf(vm_input, M * K);
-    tensor_t<pix_t, 2, buffer_t> t_in(in_buf, {M, K});
-
-    buffer_t<coef_t> w_buf(vm_weights, K * N);
+    buffer_t<pix_t>  in_buf(vm_in, M * K);
+    buffer_t<coef_t> w_buf(vm_w, K * N);
+    buffer_t<pix_t>  out_buf(vm_out, M * N);
+    tensor_t<pix_t, 2, buffer_t>  t_in(in_buf, {M, K});
     tensor_t<coef_t, 2, buffer_t> t_w(w_buf, {K, N});
+    tensor_t<pix_t, 2, buffer_t>  t_out(out_buf, {M, N});
 
-    buffer_t<pix_t> out_buf(vm_output, M * N);
-    tensor_t<pix_t, 2, buffer_t> t_out(out_buf, {M, N});
+    fused_matmul_prelu(t_in, t_w, t_out, qp);
 
-    // Run fused operator
-    fused_matmul_prelu(t_in, t_w, t_out, prelu);
-
-    // Expected output
-    // posscale=1.0, negscale=-0.25
-    // row0 (positive): accum={1,...,32}, out = accum * 1.0 = {1,...,32}
-    // row1 (negative): accum={-1,...,-32}, out = accum * (-0.25)
-    //   = round(|v|*0.25) = {0,1,1,1,1,2,2,2,2,3,...,8}
+    // Reference
     pix_t expected[M * N];
-    for (int i = 0; i < N; i++)
-        expected[i] = (pix_t)(i + 1);              // row0: {1,...,32}
-    for (int i = 0; i < N; i++) {
-        int accum = -(i + 1);
-        expected[N + i] = (pix_t)(int)rintf(-accum * 0.25f);  // row1: banker's round
-    }
+    ref_matmul_act(input_data, weight_data, expected, M, K, N, qp);
 
-    return verify("fused_2d", (const pix_t*)vm_output, expected, M * N);
+    return verify("prelu", (const pix_t*)vm_out, expected, M * N);
+}
+
+// ===========================================================================
+// Test: ReLU with M=2, K=32, N=32
+// ===========================================================================
+static int test_relu() {
+    printf("--- test_relu ---\n");
+
+    constexpr aoffset_t M = 2, K = 32, N = 32;
+
+    pix_t input_data[M * K];
+    for (int i = 0; i < K; i++) input_data[i] = (pix_t)(i + 1);
+    for (int i = 0; i < K; i++) input_data[K + i] = (pix_t)(-(i + 1));
+
+    coef_t weight_data[K * N] = {};
+    for (int i = 0; i < K; i++) weight_data[i * N + i] = 1;
+
+    float w_scale[N];
+    for (int i = 0; i < N; i++) w_scale[i] = 1.0f;
+
+    matmul_quant_params qp = {
+        .input_scale = 1.0f,
+        .input_zero_point = 0,
+        .weight_scale = w_scale,
+        .output_scale = 1.0f,
+        .output_zero_point = 0,
+        .activation = ACT_RELU,
+        .prelu_alpha = nullptr,
+    };
+
+    pix_t*  vm_in  = (pix_t*)(vm_base);
+    coef_t* vm_w   = (coef_t*)(vm_base + 0x1000);
+    pix_t*  vm_out = (pix_t*)(vm_base + 0x4000);
+    volatile_write(vm_in, input_data,  sizeof(input_data));
+    volatile_write(vm_w,  weight_data, sizeof(weight_data));
+
+    buffer_t<pix_t>  in_buf(vm_in, M * K);
+    buffer_t<coef_t> w_buf(vm_w, K * N);
+    buffer_t<pix_t>  out_buf(vm_out, M * N);
+    tensor_t<pix_t, 2, buffer_t>  t_in(in_buf, {M, K});
+    tensor_t<coef_t, 2, buffer_t> t_w(w_buf, {K, N});
+    tensor_t<pix_t, 2, buffer_t>  t_out(out_buf, {M, N});
+
+    fused_matmul_prelu(t_in, t_w, t_out, qp);
+
+    pix_t expected[M * N];
+    ref_matmul_act(input_data, weight_data, expected, M, K, N, qp);
+
+    return verify("relu", (const pix_t*)vm_out, expected, M * N);
+}
+
+// ===========================================================================
+// Test: No activation (linear) with M=2, K=32, N=32
+// ===========================================================================
+static int test_linear() {
+    printf("--- test_linear ---\n");
+
+    constexpr aoffset_t M = 2, K = 32, N = 32;
+
+    pix_t input_data[M * K];
+    for (int i = 0; i < K; i++) input_data[i] = (pix_t)(i + 1);
+    for (int i = 0; i < K; i++) input_data[K + i] = (pix_t)(-(i + 1));
+
+    coef_t weight_data[K * N] = {};
+    for (int i = 0; i < K; i++) weight_data[i * N + i] = 1;
+
+    float w_scale[N];
+    for (int i = 0; i < N; i++) w_scale[i] = 1.0f;
+
+    matmul_quant_params qp = {
+        .input_scale = 1.0f,
+        .input_zero_point = 0,
+        .weight_scale = w_scale,
+        .output_scale = 1.0f,
+        .output_zero_point = 0,
+        .activation = ACT_NONE,
+        .prelu_alpha = nullptr,
+    };
+
+    pix_t*  vm_in  = (pix_t*)(vm_base);
+    coef_t* vm_w   = (coef_t*)(vm_base + 0x1000);
+    pix_t*  vm_out = (pix_t*)(vm_base + 0x4000);
+    volatile_write(vm_in, input_data,  sizeof(input_data));
+    volatile_write(vm_w,  weight_data, sizeof(weight_data));
+
+    buffer_t<pix_t>  in_buf(vm_in, M * K);
+    buffer_t<coef_t> w_buf(vm_w, K * N);
+    buffer_t<pix_t>  out_buf(vm_out, M * N);
+    tensor_t<pix_t, 2, buffer_t>  t_in(in_buf, {M, K});
+    tensor_t<coef_t, 2, buffer_t> t_w(w_buf, {K, N});
+    tensor_t<pix_t, 2, buffer_t>  t_out(out_buf, {M, N});
+
+    fused_matmul_prelu(t_in, t_w, t_out, qp);
+
+    pix_t expected[M * N];
+    ref_matmul_act(input_data, weight_data, expected, M, K, N, qp);
+
+    return verify("linear", (const pix_t*)vm_out, expected, M * N);
 }
 
 // ===========================================================================
@@ -118,7 +228,9 @@ int main() {
     vm_am_mem_init((uint32_t *)sfty);
 
     int total_errors = 0;
-    total_errors += test_fused_2d();
+    total_errors += test_prelu();
+    total_errors += test_relu();
+    total_errors += test_linear();
 
     printf("=== fused_matmul_prelu summary: %s (%d errors) ===\n",
            total_errors == 0 ? "ALL PASS" : "FAIL", total_errors);
