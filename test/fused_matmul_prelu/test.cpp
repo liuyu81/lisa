@@ -42,18 +42,18 @@ static int verify(const char* label, const pix_t* actual, const pix_t* expected,
 static int test_fused_2d() {
     printf("--- test_fused_2d ---\n");
 
-    constexpr aoffset_t M = 2, K = 16, N = 16;
+    constexpr aoffset_t M = 2, K = 32, N = 32;
 
-    // Input: row0 = {2,4,...,32}, row1 = {-4,-8,...,-64}
+    // Input: row0 = {1,2,...,32} (positive), row1 = {-1,-2,...,-32} (negative)
+    // Weights: identity 32x32
+    // Accum = input (pass-through)
     pix_t input_data[M * K];
     for (int i = 0; i < K; i++)
-        input_data[i] = (pix_t)((i + 1) * 2);
-    for (int i = 0; i < K; i++) {
-        int v = -(i + 1) * 4;
-        input_data[K + i] = (pix_t)(v < -128 ? -128 : v);
-    }
+        input_data[i] = (pix_t)(i + 1);
+    for (int i = 0; i < K; i++)
+        input_data[K + i] = (pix_t)(-(i + 1));
 
-    // Weights: identity 16x16
+    // Weights: identity 32x32
     coef_t weight_data[K * N] = {};
     for (int i = 0; i < K; i++) weight_data[i * N + i] = 1;
 
@@ -74,7 +74,7 @@ static int test_fused_2d() {
     // Write to VM
     pix_t*  vm_input   = (pix_t*)(vm_base);
     coef_t* vm_weights = (coef_t*)(vm_base + 0x1000);
-    pix_t*  vm_output  = (pix_t*)(vm_base + 0x3000);
+    pix_t*  vm_output  = (pix_t*)(vm_base + 0x4000);
     volatile_write(vm_input,   input_data,  sizeof(input_data));
     volatile_write(vm_weights, weight_data, sizeof(weight_data));
 
@@ -92,13 +92,16 @@ static int test_fused_2d() {
     fused_matmul_prelu(t_in, t_w, t_out, prelu);
 
     // Expected output
+    // posscale=1.0, negscale=-0.25
+    // row0 (positive): accum={1,...,32}, out = accum * 1.0 = {1,...,32}
+    // row1 (negative): accum={-1,...,-32}, out = accum * (-0.25)
+    //   = round(|v|*0.25) = {0,1,1,1,1,2,2,2,2,3,...,8}
     pix_t expected[M * N];
     for (int i = 0; i < N; i++)
-        expected[i] = (pix_t)((i + 1) * 2);        // row0: {2,4,...,32}
+        expected[i] = (pix_t)(i + 1);              // row0: {1,...,32}
     for (int i = 0; i < N; i++) {
-        int v = -(i + 1) * 4;
-        if (v < -128) v = -128;
-        expected[N + i] = (pix_t)(int)(-v * 0.25f + 0.5f);  // row1: {1,2,...,16}
+        int accum = -(i + 1);
+        expected[N + i] = (pix_t)(int)rintf(-accum * 0.25f);  // row1: banker's round
     }
 
     return verify("fused_2d", (const pix_t*)vm_output, expected, M * N);

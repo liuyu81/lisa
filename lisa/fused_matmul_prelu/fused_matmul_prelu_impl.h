@@ -15,7 +15,7 @@ using namespace tensor::v200;
 using namespace npu;
 
 // ---------------------------------------------------------------------------
-// fused_matmul_prelu_core: [M, K] x [K, N] -> PReLU -> [M, N]
+// fused_matmul_prelu: [M, K] x [K, N] -> PReLU -> [M, N]
 //
 //   Maps matmul to 1x1 convolution (CONV, KA=true),
 //   then applies PReLU via GTOA (AM→VM, dequant + scale select + quant).
@@ -53,7 +53,7 @@ void fused_matmul_prelu(const tensor_t<pix_t, 2, B>& input,
     vm_end = (vm_end + 15) & ~(uintptr_t)15;  // align to 16
     mem_alloc_t vmalloc(vm_end, (uint64_t)vm_base + 0x80000 - vm_end);
     mem_alloc_t dmalloc((uint64_t)dm_base, 0x80000);
-    size_t nm_sz = 256 * 1024;
+    size_t nm_sz = 512 * 1024;
     uint8_t* pnm = (uint8_t*)malloc(nm_sz);
     assert(pnm && "malloc failed for pnmalloc");
     mem_alloc_t pnmalloc(reinterpret_cast<uint64_t>(pnm), nm_sz);
@@ -106,16 +106,19 @@ void fused_matmul_prelu(const tensor_t<pix_t, 2, B>& input,
     // -- Init input --
     impl_spec_container_t<xbuffer_t> l1buf_xb(pnmalloc, cshps.ishape);
     cpars.init_l1(l1buf_xb);
+    // ishp=[ci, Grp, W, H, D]. Fill input from row-major [M][K] layout.
+    // Iterator traverses Fortran-order: ci varies fastest, then H.
     {
         tensor_iterator_t<ixpix_t, 5, xbuffer_t> iti(l1buf_xb.data);
-        int idx = 0;
+        volatile int8_t* isrc = (volatile int8_t*)input.ptr;
+        aoffset_t ci_idx = 0, h_idx = 0;
         do {
             ixpix_t val;
-            volatile int8_t* isrc = (volatile int8_t*)input.ptr;
             for (int x = 0; x < ISIZE; x++)
-                val[x] = (idx < M) ? (int8_t)isrc[idx * K + x] : 0;
+                val[x] = (h_idx < M) ? isrc[h_idx * K + ci_idx * ISIZE + x] : 0;
             iti.write(val);
-            idx++;
+            ci_idx++;
+            if (ci_idx >= ci) { ci_idx = 0; h_idx++; }
         } while (iti.next());
     }
 
@@ -262,24 +265,19 @@ void fused_matmul_prelu(const tensor_t<pix_t, 2, B>& input,
     // 5. Copy result to output tensor
     // ====================================================================
     // GTOA output is 5D ixpix_t: oshp=[C, Grp, W, H, D]
-    // H=M is our spatial (row) dimension. PEVEN rows are at W=0.
-    // PODD rows are at W=0 on FPGA, but W=d2-1 on npusim.
-    // Read W=0 first; if all zeros (simulator PODD case), read W=d2-1.
+    // H=M is our spatial (row) dimension. Data is at W=0.
+    // Transpose to [H, C, Grp, W, D], read W=0 for each (H, C).
     {
         auto transposed = l1buf_i.data.transpose({3, 0, 1, 2, 4});
         // transposed shape: [H=M, C=co, Grp=1, W=d2, D=1]
         volatile int8_t* dst = (volatile int8_t*)output.ptr;
-        aoffset_t d2 = ashps.oshape[2];
 
         for (aoffset_t h = 0; h < M; h++) {
-            ixpix_t val = transposed.read({h, 0, 0, 0, 0});
-            bool all_zero = true;
-            for (int x = 0; x < ISIZE; x++)
-                if (val[x] != 0) { all_zero = false; break; }
-            if (all_zero && d2 > 1)
-                val = transposed.read({h, 0, 0, d2 - 1, 0});
-            for (aoffset_t n = 0; n < N; n++)
-                dst[h * N + n] = (int8_t)val[n];
+            for (aoffset_t c = 0; c < co; c++) {
+                ixpix_t val = transposed.read({h, c, 0, 0, 0});
+                for (aoffset_t x = 0; x < ISIZE && c * ISIZE + x < N; x++)
+                    dst[h * N + c * ISIZE + x] = (int8_t)val[x];
+            }
         }
         asm volatile("fence rw, rw" ::: "memory");
     }
