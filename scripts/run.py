@@ -101,9 +101,12 @@ def clear_memory_range(start_addr, end_addr):
 
 def read_ring_head():
     """读取 ring buffer 的 head 值"""
-    inf = gdb.selected_inferior()
-    raw = bytes(inf.read_memory(STDOUT_HEAD, 4))
-    return struct.unpack('<I', raw)[0]
+    try:
+        inf = gdb.selected_inferior()
+        raw = bytes(inf.read_memory(STDOUT_HEAD, 4))
+        return struct.unpack('<I', raw)[0]
+    except gdb.error:
+        return 0
 
 
 def flush_ring_data(last_head):
@@ -151,9 +154,12 @@ def save_chrome_trace():
 
 def read_done_flag():
     """读取 ring buffer 的 done 标志"""
-    inf = gdb.selected_inferior()
-    raw = bytes(inf.read_memory(STDOUT_DONE, 4))
-    return struct.unpack('<I', raw)[0]
+    try:
+        inf = gdb.selected_inferior()
+        raw = bytes(inf.read_memory(STDOUT_DONE, 4))
+        return struct.unpack('<I', raw)[0]
+    except gdb.error:
+        return 0
 
 
 def main():

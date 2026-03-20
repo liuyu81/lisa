@@ -15,6 +15,7 @@ void _exit(int status) {
   (void)status;
 #if CONFIG_PLATFORM_FPGA
   PRINT_RING->done = 1;
+  __asm__ volatile("fence rw, rw" ::: "memory");
 #endif
   while (1)
     __asm__ volatile("wfi");
