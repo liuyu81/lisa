@@ -11,4 +11,5 @@
 #include "gtoa_look_table/gtoa_look_table.h"
 #include "max_pool_1d/gtoa_maxpool_1d.h"
 #include "fake_gtoa/fake_gtoa.h"
+#include "fused_matmul_prelu/fused_matmul_prelu.h"
 // #include "utils/run_hlapi.hpp"
