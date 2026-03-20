@@ -14,4 +14,14 @@
 #define CONFIG_PRINT_ADDRESS (0x30000000UL)
 #endif
 
+#include <stdint.h>
+
+struct print_ring {
+  volatile uint32_t head;
+  volatile uint32_t done;
+  char buf[0xFF8];
+};
+
+#define PRINT_RING (reinterpret_cast<print_ring *>(CONFIG_PRINT_ADDRESS))
+
 #endif

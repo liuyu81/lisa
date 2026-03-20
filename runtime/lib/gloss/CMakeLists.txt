@@ -2,6 +2,7 @@ target_sources(
   lisa_runtime PRIVATE
 
   write.cc
+  exit.cc
   fstat.cc
   lseek.cc
   read.cc

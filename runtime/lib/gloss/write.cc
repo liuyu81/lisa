@@ -21,14 +21,13 @@ int _write(int fd, const void *buf, size_t count) {
     return -1;
   }
 
-  // if constexpr (CONFIG_PLATFORM_FPGA != 0) {
 #if CONFIG_PLATFORM_FPGA
-  static auto *TUBE =
-      static_cast<unsigned char *>((void *)CONFIG_PRINT_ADDRESS);
-
+  auto *ring = PRINT_RING;
   const auto *b8 = static_cast<const uint8_t *>(buf);
   for (auto i = 0U; i < count; ++i) {
-    *TUBE++ = *b8++;
+    uint32_t h = ring->head;
+    ring->buf[h % sizeof(ring->buf)] = *b8++;
+    ring->head = h + 1;
   }
 #else
 #error "Not implemented yet!"
